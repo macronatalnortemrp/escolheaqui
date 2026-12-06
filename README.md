@@ -16,6 +16,7 @@ Base do sistema: banco de dados no Supabase, lógica das mensagens, temas dos 4 
 | Funções: horários livres, criar pedido, criar agendamento, criar negócio, aceitar convite | `supabase/migrations/0003_funcoes.sql` | Sim |
 | Trava contra dois clientes no mesmo horário | restrição `agendamento_sem_conflito` | Sim |
 | Moldes dos 4 segmentos | `supabase/seed.sql` | Sim |
+| Funções auxiliares fora da API pública | `supabase/migrations/0004_funcoes_privadas.sql` | Sim |
 | Mensagens do WhatsApp, link wa.me, Pix copia e cola, formatação | `src/lib/` | Sim, 7 testes |
 | Temas em CSS (cores, fontes, cantos) | `src/temas/temas.css` | Visual conferido |
 | Componentes: Escolha, GrupoOpcoes, Quantidade, BarraFlutuante, Talão, CartaoHorario, BotaoWhatsApp | `src/componentes/` | Visual conferido |
@@ -39,11 +40,17 @@ npm test                     # testes da lógica (mensagens, Pix, formatação)
 npm run db:testar            # testes do banco (precisa do PostgreSQL instalado na máquina)
 ```
 
-## Como montar o banco no Supabase
+## Projeto no ar
+
+- Supabase: projeto `escolheaqui`, região São Paulo, URL `https://polmtlpqorexjvwicxxf.supabase.co`
+  (migrações 0001 a 0004 e seed já aplicados; negócio de demonstração `studio-iris`).
+- A chave pública (publishable) fica no painel do Supabase em Project Settings > API Keys.
+
+## Como montar o banco no Supabase (projeto novo)
 
 1. Crie um projeto em supabase.com (o plano gratuito serve para começar).
 2. No **SQL Editor**, rode os arquivos nesta ordem: `0001_estrutura.sql`, `0002_seguranca.sql`,
-   `0003_funcoes.sql` e depois `seed.sql`. **Não** rode nada da pasta `supabase/testes/`
+   `0003_funcoes.sql`, `0004_funcoes_privadas.sql` e depois `seed.sql`. **Não** rode nada da pasta `supabase/testes/`
    no Supabase: ela só imita o Supabase para testes locais.
 3. Crie a sua conta em **Authentication > Users** e copie o seu id (UUID).
 4. Torne-se admin da plataforma:

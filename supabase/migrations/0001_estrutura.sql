@@ -2,7 +2,7 @@
 -- Tabelas da plataforma. Todo dado de negócio carrega negocio_id (multi-tenant).
 -- Valores em dinheiro são guardados em centavos (inteiro) para evitar erro de arredondamento.
 
-create extension if not exists btree_gist;
+create extension if not exists btree_gist with schema extensions;
 
 -- ---------------------------------------------------------------------------
 -- Segmentos: o "molde" de cada ramo (moda, comida, barbearia, manicure)

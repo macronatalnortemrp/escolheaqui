@@ -1,6 +1,8 @@
 -- Só para testes locais: imita o que o Supabase já tem (schema auth, papéis anon e authenticated).
 -- NÃO rode isto no Supabase de verdade.
 create schema if not exists auth;
+create schema if not exists extensions;
+alter role postgres set search_path = "$user", public, extensions;
 create or replace function auth.uid() returns uuid language sql stable as $$
   select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid
 $$;

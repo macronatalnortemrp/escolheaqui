@@ -351,13 +351,14 @@ end $$;
 -- ---------------------------------------------------------------------------
 -- Quem pode chamar o quê
 -- ---------------------------------------------------------------------------
-revoke execute on function _proximo_numero(uuid, text) from public;
-revoke execute on function _criar_negocio(text, text, text, text, text, date) from public;
+-- No Supabase as funções novas já nascem liberadas para anon e authenticated: por isso o revoke explícito
+revoke execute on function _proximo_numero(uuid, text) from public, anon, authenticated;
+revoke execute on function _criar_negocio(text, text, text, text, text, date) from public, anon, authenticated;
 revoke execute on function horarios_livres(uuid, date, uuid[], uuid) from public;
 revoke execute on function criar_agendamento(text, jsonb) from public;
 revoke execute on function criar_pedido(text, jsonb) from public;
-revoke execute on function criar_negocio(text, text, text, text, text, date) from public;
-revoke execute on function aceitar_convite(text) from public;
+revoke execute on function criar_negocio(text, text, text, text, text, date) from public, anon;
+revoke execute on function aceitar_convite(text) from public, anon;
 
 grant execute on function horarios_livres(uuid, date, uuid[], uuid) to anon, authenticated;
 grant execute on function criar_agendamento(text, jsonb) to anon, authenticated;
