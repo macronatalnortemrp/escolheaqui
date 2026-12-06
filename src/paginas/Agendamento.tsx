@@ -107,7 +107,7 @@ export function Agendamento({ dados }: { dados: DadosAgenda }) {
   if (etapa === 'servicos') {
     return (
       <div className="pagina">
-        <Capa nome={negocio.nome} aparencia={negocio.aparencia} endereco={negocio.endereco} tituloPadrao="Escolha seu horário" />
+        <Capa nome={negocio.nome} identidade={dados.identidade} endereco={negocio.endereco} tituloPadrao="Escolha seu horário" />
         <div className="conteudo">
           {atendeEmCasa && (
             <div className="alternar" role="group" aria-label="Onde">

@@ -191,6 +191,17 @@ insert into storage.objects (bucket_id, name) values ('midia', (select valor fro
 select testes.confere(true, 'dono envia imagem para a pasta do negócio dele');
 select testes.espera_erro($$insert into storage.objects (bucket_id, name) values ('midia', (select id::text from negocios where slug = 'chapa-quente') || '/logo.webp')$$, 'row-level security');
 select testes.espera_erro($$insert into storage.objects (bucket_id, name) values ('midia', 'qualquer/logo.webp')$$, 'row-level security');
+insert into identidades (negocio_id, cor_fundo, fonte_titulo) values ((select valor::uuid from testes.ids where chave = 'mani'), '#F4E1D3', 'pinyon-script')
+  on conflict (negocio_id) do update set cor_fundo = excluded.cor_fundo, fonte_titulo = excluded.fonte_titulo;
+update identidades set cor_fundo = '#FFFFFF' where negocio_id = (select valor::uuid from testes.ids where chave = 'mani');
+update identidades set cor_destaque = '#7A4E2D' where negocio_id = (select valor::uuid from testes.ids where chave = 'mani');
+select testes.confere((select count(*) from identidades_historico) = 2, 'cada alteração guarda a versão anterior');
+select testes.confere((desfazer_identidade((select valor::uuid from testes.ids where chave = 'mani'))->>'cor_destaque') is null, 'desfazer volta a versão anterior');
+select testes.confere((select cor_fundo from identidades where negocio_id = (select valor::uuid from testes.ids where chave = 'mani')) = '#FFFFFF'
+  and (select count(*) from identidades_historico) = 1, 'desfazer tira a versão do histórico sem criar outra');
+select testes.espera_erro($$update identidades set cor_fundo = 'marrom' where negocio_id = (select valor::uuid from testes.ids where chave = 'mani')$$, 'cor_fundo_check');
+select testes.espera_erro($$insert into identidades (negocio_id) values ((select id from negocios where slug = 'chapa-quente'))$$, 'row-level security');
+select testes.espera_erro($$select desfazer_identidade((select id from negocios where slug = 'chapa-quente'))$$, 'SEM_PERMISSAO');
 select testes.confere((select count(*) from plataforma_config) = 1, 'dono lê o WhatsApp de suporte');
 update plataforma_config set whatsapp_suporte = '5584900000000';
 select testes.confere((select whatsapp_suporte from plataforma_config) is null, 'dono não muda o WhatsApp de suporte');
@@ -216,6 +227,8 @@ reset role;
 select set_config('request.jwt.claim.sub', '', false);
 set role anon;
 select testes.confere((select count(*) from negocios where slug = 'acai-do-porto') = 0, 'negócio suspenso sai do ar');
+select testes.confere((select cor_fundo from identidades limit 1) = '#FFFFFF', 'visitante lê a identidade do negócio no ar');
+select testes.confere((select count(*) from identidades_historico) = 0, 'visitante não vê o histórico');
 select testes.espera_erro($$select criar_pedido('acai-do-porto', '{}')$$, 'NEGOCIO_INDISPONIVEL');
 reset role;
 

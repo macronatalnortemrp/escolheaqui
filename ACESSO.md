@@ -63,9 +63,16 @@ O link do convite vale **7 dias** e só pode ser usado **uma vez**.
 Quando só uma pessoa atende, o cliente não precisa escolher e o nome dela entra sozinho nos horários e nas mensagens.
 
 **Ajustes**
-   - **Aparência**: logo, foto de fundo (com controle para escurecer a foto e o texto aparecer), fonte do título
-     (15 opções: elegantes, manuscritas, vintage e modernas), frase de capa e texto abaixo dela. A prévia mostra
-     como fica antes de salvar. As fotos são reduzidas no próprio celular antes de enviar.
+   - **Aparência**: a identidade visual do cliente, guardada na tabela `identidades` (uma linha por negócio).
+     - **Logo**: depois de enviada, aparece grande para pegar cores. **Montar cores pela logo** sugere as 5 cores;
+       **Pegar da logo** ao lado de cada cor + um toque na logo pega a cor exata daquele ponto.
+     - **5 cores**: fundo da página, cartões, texto, botões e destaques, detalhes. Dá para escolher na paleta,
+       digitar o código (#7A4E2D) ou usar o conta-gotas da tela (só no Chrome do computador). **Usar do tema** volta à cor padrão.
+       A cor do texto dos botões é escolhida sozinha, e o painel avisa antes de salvar cores que ficam difíceis de ler.
+     - **Fontes**: título (41 opções, as sugeridas para o segmento primeiro) e texto (9 opções), cada uma escrita na própria fonte.
+     - **Imagens de fundo**: foto da capa (com controle para escurecer) e fundo da página inteira (textura ou foto).
+     - **Frase de capa** e texto abaixo dela. A prévia mostra tudo antes de salvar.
+     - **Desfazer última alteração**: guarda as 15 últimas versões; cada toque volta uma.
    - **Mensagens**: o texto de confirmação e o de agradecimento. Os botões colocam no texto o nome do cliente,
      dia, hora, serviços, quem atende, valor, endereço e nome do negócio. **Voltar ao texto padrão** desfaz.
    - **Meu negócio**: nome, WhatsApp e endereço. O **link da página** o dono só vê e copia; o botão

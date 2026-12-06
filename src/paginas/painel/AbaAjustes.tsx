@@ -4,7 +4,7 @@ import { sair } from '../../lib/sessao.ts';
 import type { PropsTela, Tela } from './tipos.ts';
 
 const ITENS: { tela: Tela; nome: string; descricao: string; icone: ReactNode }[] = [
-  { tela: 'aparencia', nome: 'Aparência', descricao: 'Logo, foto de fundo, fonte e frase de capa',
+  { tela: 'aparencia', nome: 'Aparência', descricao: 'Logo, cores, fontes, fundo e frase de capa',
     icone: <><rect x="3" y="3" width="18" height="18" rx="3" /><circle cx="9" cy="9" r="2" /><path d="M21 15l-5-5L5 21" /></> },
   { tela: 'mensagens', nome: 'Mensagens', descricao: 'Confirmação e agradecimento no WhatsApp',
     icone: <path d="M4 5h16v11H8l-4 4z" /> },

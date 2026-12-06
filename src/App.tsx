@@ -1,5 +1,6 @@
 // Rotas: "/" (início da plataforma), "/demo" (vitrine dos componentes) e "/<slug>" (página do negócio).
 // A regra em public/_redirects faz a hospedagem entregar o index.html para qualquer caminho.
+import { estiloDaIdentidade, carregarFontesDaIdentidade } from './lib/identidade.ts';
 import { useEffect, useState } from 'react';
 import { carregarAgenda, type DadosAgenda } from './lib/api.ts';
 import { Agendamento } from './paginas/Agendamento.tsx';
@@ -28,7 +29,9 @@ function PaginaNegocio({ slug }: { slug: string }) {
   }, [slug]);
 
   useEffect(() => {
-    if (typeof estado === 'object') document.title = `${estado.negocio.nome} | Escolhe Aqui`;
+    if (typeof estado !== 'object') return;
+    document.title = `${estado.negocio.nome} | Escolhe Aqui`;
+    carregarFontesDaIdentidade(estado.identidade);
   }, [estado]);
 
   if (estado === 'carregando') return <Aviso titulo="Carregando…" texto="" />;
@@ -39,7 +42,8 @@ function PaginaNegocio({ slug }: { slug: string }) {
     return <Aviso titulo={estado.negocio.nome} texto="A página de pedidos deste negócio está quase pronta." />;
   }
   return (
-    <div data-tema={estado.negocio.tema}>
+    <div data-tema={estado.negocio.tema} className={estado.identidade?.textura_url ? 'com-textura' : undefined}
+      style={estiloDaIdentidade(estado.identidade, estado.negocio.tema)}>
       <Agendamento dados={estado} />
     </div>
   );

@@ -32,19 +32,23 @@ const STATUS = {
 
 // "Deixe sua página pronta": o que ainda falta configurar. Some quando está tudo feito.
 function Pendencias({ negocio, irPara }: { negocio: NegocioPainel; irPara: (t: Tela) => void }) {
-  const [contagem, setContagem] = useState<{ servicos: number; horarios: number } | null>(null);
+  const [contagem, setContagem] = useState<{ servicos: number; horarios: number; aparencia: boolean } | null>(null);
   useEffect(() => {
     void Promise.all([
       supabase.from('itens').select('id', { count: 'exact', head: true }).eq('negocio_id', negocio.id).eq('tipo', 'servico').eq('ativo', true),
       supabase.from('expedientes').select('id', { count: 'exact', head: true }).eq('negocio_id', negocio.id),
-    ]).then(([s, h]) => setContagem({ servicos: s.count ?? 0, horarios: h.count ?? 0 }));
+      supabase.from('identidades').select('logo_url, cor_destaque, fonte_titulo').eq('negocio_id', negocio.id).maybeSingle(),
+    ]).then(([s, h, i]) => {
+      const id = i.data as { logo_url: string | null; cor_destaque: string | null; fonte_titulo: string | null } | null;
+      setContagem({ servicos: s.count ?? 0, horarios: h.count ?? 0, aparencia: Boolean(id && (id.logo_url || id.cor_destaque || id.fonte_titulo)) });
+    });
   }, [negocio.id]);
   if (!contagem) return null;
   const itens: { feito: boolean; nome: string; tela: Tela }[] = [
     { feito: contagem.servicos > 0, nome: 'Serviços e preços', tela: 'servicos' },
     { feito: contagem.horarios > 0, nome: 'Dias e horários de trabalho', tela: 'equipe' },
     { feito: Boolean(negocio.endereco), nome: 'WhatsApp e endereço', tela: 'negocio' },
-    { feito: Boolean(negocio.aparencia.logo_url || negocio.aparencia.fundo_url), nome: 'Logo, foto de fundo e fonte', tela: 'aparencia' },
+    { feito: contagem.aparencia, nome: 'Logo, cores e fontes', tela: 'aparencia' },
     { feito: Boolean(negocio.mensagens.confirmacao || negocio.mensagens.agradecimento), nome: 'Mensagens para os clientes', tela: 'mensagens' },
   ];
   const feitos = itens.filter((i) => i.feito).length;

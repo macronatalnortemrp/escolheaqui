@@ -127,7 +127,9 @@ test('dia de expediente', () => {
 });
 
 import { preencherMensagem, textoDaMensagem, MODELOS } from './mensagens.ts';
-import { FONTES, urlFontes, acharFonte } from './fontes.ts';
+import { FONTES_TITULO, FONTES_TEXTO, urlFontes, acharFonteTitulo, fontesParaSegmento, segmentoDoTema } from './fontes.ts';
+import { contraste, textoSobre, normalizarHex, misturar, paletaDaImagem, avisosDeContraste, variaveisDaPaleta } from './cores.ts';
+import { estiloDaIdentidade, identidadeVazia, paletaEmUso } from './identidade.ts';
 
 test('mensagem personalizada', () => {
   const dados = { cliente: 'Fernanda', dia: 'sábado, 12/12', hora: '14:30', servicos: 'Mão e pé', profissional: 'Íris', valor: 'R$ 50,00', endereco: 'Rua das Palmeiras, 45', negocio: 'Studio Íris' };
@@ -144,8 +146,54 @@ test('mensagem personalizada', () => {
 });
 
 test('fontes', () => {
-  assert.equal(new Set(FONTES.map((f) => f.id)).size, FONTES.length);
-  assert.equal(FONTES.filter((f) => f.grupo === 'Manuscritas').length, 5);
-  assert.equal(FONTES.filter((f) => f.grupo === 'Vintage').length, 4);
-  assert.match(urlFontes([acharFonte('rye')!, acharFonte('great-vibes')!]), /family=Rye&family=Great\+Vibes&display=swap$/);
+  assert.equal(FONTES_TITULO.length, 41);
+  assert.equal(FONTES_TEXTO.length, 9);
+  const ids = [...FONTES_TITULO, ...FONTES_TEXTO].map((f) => f.id);
+  assert.equal(new Set(ids).size, ids.length);
+  assert.ok(ids.every((id) => /^[a-z0-9-]{2,40}$/.test(id)), 'id aceito pelo banco');
+  for (const seg of ['beleza', 'barbearia', 'lanchonete', 'vitrine'] as const) {
+    const { sugeridas, outras } = fontesParaSegmento(seg);
+    assert.ok(sugeridas.length >= 15, `${seg} tem opções`);
+    assert.equal(sugeridas.length + outras.length, 41);
+  }
+  assert.equal(segmentoDoTema('comida'), 'lanchonete');
+  assert.match(urlFontes([acharFonteTitulo('rye')!, acharFonteTitulo('pinyon-script')!, acharFonteTitulo('rye')!]), /family=Rye&family=Pinyon\+Script&display=swap$/);
+});
+
+test('cores', () => {
+  assert.equal(normalizarHex('a1b2c3'), '#A1B2C3');
+  assert.equal(normalizarHex('#abc'), '#AABBCC');
+  assert.equal(normalizarHex('marrom'), null);
+  assert.ok(Math.abs(contraste('#000000', '#FFFFFF') - 21) < 0.01);
+  assert.equal(textoSobre('#7A4E2D'), '#FFFFFF');
+  assert.equal(textoSobre('#F4E1D3'), '#1A1A1A');
+  assert.equal(misturar('#000000', '#FFFFFF', 0.5), '#808080');
+  const samara = { fundo: '#F4E1D3', cartao: '#FFF8F3', texto: '#3B2314', destaque: '#7A4E2D', detalhe: '#B08A4E' };
+  assert.deepEqual(avisosDeContraste(samara), []);
+  assert.equal(avisosDeContraste({ ...samara, texto: '#E8D0C0' }).length, 2);
+  const v = variaveisDaPaleta(samara);
+  assert.equal(v['--acento-texto'], '#FFFFFF');
+  assert.equal(v['--titulo-secao'], samara.texto, 'dourado claro demais para título: usa o texto');
+});
+
+test('paleta tirada da logo', () => {
+  // Logo de mentira: fundo bege, letras marrom-escuro, detalhe dourado
+  const px: number[] = [];
+  const pinta = (hex: string, n: number) => { const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)); for (let i = 0; i < n; i++) px.push(r, g, b, 255); };
+  pinta('#F3DCCB', 600); pinta('#3A1A0C', 200); pinta('#A8844F', 150); pinta('#000000', 0);
+  const p = paletaDaImagem(px);
+  assert.ok(contraste(p.texto, p.fundo) >= 4.5, 'texto legível');
+  assert.ok(contraste(p.destaque, p.cartao) >= 4.5, 'botão firme');
+  assert.ok(/^#[0-9A-F]{6}$/.test(p.detalhe));
+  assert.deepEqual(avisosDeContraste(p), []);
+});
+
+test('identidade completa o que falta com o tema', () => {
+  const id = { ...identidadeVazia('n1'), cor_destaque: '#7A4E2D', fonte_titulo: 'pinyon-script', textura_url: 'https://x/t.webp' };
+  assert.equal(paletaEmUso(id, 'beleza').fundo, '#F7F1EF');
+  const e = estiloDaIdentidade(id, 'beleza') as Record<string, string>;
+  assert.equal(e['--acento'], '#7A4E2D');
+  assert.match(e['--fonte-titulo'], /Pinyon/);
+  assert.match(e['--textura'], /url\("https:\/\/x\/t.webp"\)/);
+  assert.deepEqual(estiloDaIdentidade(identidadeVazia('n1'), 'beleza'), {});
 });

@@ -72,6 +72,12 @@
   font-stretch: var(--titulo-largura);
   font-weight: var(--titulo-peso);
   text-transform: var(--titulo-caixa);
+  font-style: var(--titulo-estilo, normal);
   line-height: var(--titulo-altura);
   text-wrap: balance;
 }
+
+/* Identidade do cliente: textura atrás da página inteira (a película da cor de fundo já vem na variável) */
+[data-tema].com-textura { background-image: var(--textura); background-size: cover; background-position: center; background-attachment: fixed; }
+[data-tema].com-textura .pagina { background: transparent; }
+@supports (-webkit-touch-callout: none) { [data-tema].com-textura { background-attachment: scroll; } }

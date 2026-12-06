@@ -2,7 +2,7 @@
 // e grava apenas pelas funções criar_agendamento / criar_pedido.
 import { supabase } from './supabase.ts';
 import type { AgendamentoCriado } from './whatsapp.ts';
-import type { Aparencia } from './aparencia.ts';
+import { CAMPOS_IDENTIDADE, type Identidade } from './identidade.ts';
 
 export interface Negocio {
   id: string;
@@ -11,7 +11,6 @@ export interface Negocio {
   tema: string;
   modulos: string[];
   recursos: Record<string, unknown>;
-  aparencia: Aparencia;
   whatsapp: string;
   endereco: string | null;
   fuso: string;
@@ -33,6 +32,7 @@ export interface Profissional {
 
 export interface DadosAgenda {
   negocio: Negocio;
+  identidade: Identidade | null;
   servicos: Servico[];
   profissionais: Profissional[];
   diasAbertos: number[]; // 0 = domingo
@@ -49,23 +49,25 @@ export interface Horario {
 export async function carregarAgenda(slug: string): Promise<DadosAgenda | null> {
   const { data: negocio, error } = await supabase
     .from('negocios')
-    .select('id, slug, nome, tema, modulos, recursos, aparencia, whatsapp, endereco, fuso')
+    .select('id, slug, nome, tema, modulos, recursos, whatsapp, endereco, fuso')
     .eq('slug', slug)
     .maybeSingle();
   if (error) throw error;
   if (!negocio) return null;
 
-  const [servicos, profissionais, expedientes] = await Promise.all([
+  const [servicos, profissionais, expedientes, identidade] = await Promise.all([
     supabase.from('itens').select('id, nome, descricao, preco_centavos, duracao_min')
       .eq('negocio_id', negocio.id).eq('tipo', 'servico').eq('ativo', true).order('ordem'),
     supabase.from('profissionais').select('id, nome, foto_url')
       .eq('negocio_id', negocio.id).eq('ativo', true).order('ordem'),
     supabase.from('expedientes').select('dia_semana').eq('negocio_id', negocio.id),
+    supabase.from('identidades').select(CAMPOS_IDENTIDADE).eq('negocio_id', negocio.id).maybeSingle(),
   ]);
   for (const r of [servicos, profissionais, expedientes]) if (r.error) throw r.error;
 
   return {
     negocio: negocio as Negocio,
+    identidade: (identidade.data ?? null) as Identidade | null,
     servicos: (servicos.data ?? []) as Servico[],
     profissionais: (profissionais.data ?? []) as Profissional[],
     diasAbertos: [...new Set((expedientes.data ?? []).map((e: { dia_semana: number }) => e.dia_semana))],

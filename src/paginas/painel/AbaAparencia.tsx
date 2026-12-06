@@ -1,44 +1,132 @@
-// Aparência da página: logo, foto de fundo (com película para o texto aparecer), fonte do título e textos da capa.
-// As fotos são reduzidas no aparelho e vão para o Storage (bucket "midia", pasta do negócio).
-import { useEffect, useState, type ChangeEvent, type CSSProperties } from 'react';
+// Aparência: a identidade visual do cliente (tabela identidades).
+// Logo, 5 cores (com "pegar da logo", "montar cores pela logo" e conta-gotas da tela),
+// fonte do título e do texto, foto da capa, textura de fundo e textos. Toda alteração pode ser desfeita.
+import { useCallback, useEffect, useRef, useState, type ChangeEvent, type MouseEvent } from 'react';
 import { supabase } from '../../lib/supabase.ts';
 import { reduzirImagem } from '../../lib/imagem.ts';
-import { ESCURECER_PADRAO, type Aparencia } from '../../lib/aparencia.ts';
-import { FONTES, GRUPOS, carregarFontes, estiloDaFonte } from '../../lib/fontes.ts';
+import { PAPEIS, avisosDeContraste, normalizarHex, paletaDaImagem, paraHex, type Paleta, type Papel } from '../../lib/cores.ts';
+import {
+  CAMPOS_IDENTIDADE, campoDaCor, carregarFontesDaIdentidade, estiloDaIdentidade, identidadeVazia, paletaEmUso, type Identidade,
+} from '../../lib/identidade.ts';
+import { segmentoDoTema } from '../../lib/fontes.ts';
 import { Capa } from '../../componentes/Capa.tsx';
-import { CAMPOS_NEGOCIO, type NegocioPainel, type PropsTela } from './tipos.ts';
+import { SeletorFonte } from '../../componentes/SeletorFonte.tsx';
+import type { PropsTela } from './tipos.ts';
 
-const PREFIXO_PUBLICO = '/storage/v1/object/public/midia/';
-const caminhoNoStorage = (url?: string) => (url && url.includes(PREFIXO_PUBLICO) ? decodeURIComponent(url.split(PREFIXO_PUBLICO)[1]) : null);
+type Imagem = 'logo_url' | 'capa_url' | 'textura_url';
+const TAMANHO: Record<Imagem, number> = { logo_url: 512, capa_url: 1600, textura_url: 1600 };
+const NOME_ARQUIVO: Record<Imagem, string> = { logo_url: 'logo', capa_url: 'capa', textura_url: 'textura' };
 
-type Campo = 'logo_url' | 'fundo_url';
+interface ContaGotas { open(): Promise<{ sRGBHex: string }> }
+const temContaGotas = typeof window !== 'undefined' && 'EyeDropper' in window;
 
-export function AbaAparencia({ negocio, aoSalvar }: PropsTela) {
-  const [ap, setAp] = useState<Aparencia>(() => ({ escurecer: ESCURECER_PADRAO, ...negocio.aparencia }));
-  const [enviando, setEnviando] = useState<Campo | null>(null);
+/** Logo desenhada num canvas: tocar pega a cor exata do ponto. */
+function LogoParaCores({ url, pegando, aoPegar, aoMontar }: {
+  url: string; pegando: Papel | null; aoPegar: (hex: string) => void; aoMontar: (p: Paleta) => void;
+}) {
+  const tela = useRef<HTMLCanvasElement | null>(null);
+  const [problema, setProblema] = useState('');
+
+  useEffect(() => {
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => {
+      const c = tela.current;
+      if (!c) return;
+      const escala = Math.min(1, 640 / Math.max(img.naturalWidth, img.naturalHeight));
+      c.width = Math.max(1, Math.round(img.naturalWidth * escala));
+      c.height = Math.max(1, Math.round(img.naturalHeight * escala));
+      c.getContext('2d')!.drawImage(img, 0, 0, c.width, c.height);
+      setProblema('');
+    };
+    img.onerror = () => setProblema('Não consegui abrir a logo para pegar as cores.');
+    img.src = url;
+  }, [url]);
+
+  const ler = (): CanvasRenderingContext2D | null => {
+    try {
+      const ctx = tela.current?.getContext('2d') ?? null;
+      ctx?.getImageData(0, 0, 1, 1);
+      return ctx;
+    } catch {
+      setProblema('O navegador não deixou ler as cores desta imagem. Envie a logo de novo.');
+      return null;
+    }
+  };
+
+  const tocar = (e: MouseEvent<HTMLCanvasElement>) => {
+    const c = tela.current; const ctx = ler();
+    if (!c || !ctx) return;
+    const r = c.getBoundingClientRect();
+    const x = Math.min(c.width - 1, Math.floor(((e.clientX - r.left) / r.width) * c.width));
+    const y = Math.min(c.height - 1, Math.floor(((e.clientY - r.top) / r.height) * c.height));
+    const [pr, pg, pb] = ctx.getImageData(x, y, 1, 1).data;
+    aoPegar(paraHex(pr, pg, pb));
+  };
+
+  const montar = () => {
+    const c = tela.current; const ctx = ler();
+    if (c && ctx) aoMontar(paletaDaImagem(ctx.getImageData(0, 0, c.width, c.height).data));
+  };
+
+  return (
+    <div className="pp-logo-cores">
+      <canvas ref={tela} className={pegando ? 'pegando' : ''} onClick={tocar}
+        aria-label={pegando ? 'Logo: toque no ponto da cor que quer usar' : 'Logo'} />
+      <p className="aviso-suave">{pegando
+        ? `Toque na logo para pegar a cor de "${PAPEIS.find((p) => p.papel === pegando)!.nome}".`
+        : 'Para pegar uma cor exata, toque em Pegar da logo ao lado da cor e depois toque na logo.'}</p>
+      {problema && <p className="erro" role="alert">{problema}</p>}
+      <button type="button" className="botao secundario" onClick={montar}>Montar cores pela logo</button>
+    </div>
+  );
+}
+
+export function AbaAparencia({ negocio }: PropsTela) {
+  const [id, setId] = useState<Identidade | null>(null);
+  const [versoes, setVersoes] = useState(0);
+  const [pegando, setPegando] = useState<Papel | null>(null);
+  const [enviando, setEnviando] = useState<Imagem | null>(null);
+  const [enviadas, setEnviadas] = useState<string[]>([]);
+  const [hexDigitado, setHexDigitado] = useState<Partial<Record<Papel, string>>>({});
+  const [confirmarAviso, setConfirmarAviso] = useState(false);
   const [salvando, setSalvando] = useState(false);
   const [erro, setErro] = useState('');
-  const [salvo, setSalvo] = useState(false);
-  const [enviadas, setEnviadas] = useState<string[]>([]); // fotos subidas nesta visita, para limpar as que não ficarem
+  const [aviso, setAviso] = useState('');
+  const logoRef = useRef<HTMLElement | null>(null);
 
-  useEffect(() => { carregarFontes(FONTES); }, []);
-  const mudar = (parte: Partial<Aparencia>) => { setSalvo(false); setAp((a) => ({ ...a, ...parte })); };
+  const carregar = useCallback(async () => {
+    const [i, h] = await Promise.all([
+      supabase.from('identidades').select(CAMPOS_IDENTIDADE).eq('negocio_id', negocio.id).maybeSingle(),
+      supabase.from('identidades_historico').select('id', { count: 'exact', head: true }).eq('negocio_id', negocio.id),
+    ]);
+    setId((i.data as Identidade | null) ?? identidadeVazia(negocio.id));
+    setVersoes(h.count ?? 0);
+  }, [negocio.id]);
+  useEffect(() => { void carregar(); }, [carregar]);
+  useEffect(() => { carregarFontesDaIdentidade(id); }, [id]);
 
-  async function subir(campo: Campo, e: ChangeEvent<HTMLInputElement>) {
+  if (!id) return <p className="aviso-suave">Carregando…</p>;
+
+  const paleta = paletaEmUso(id, negocio.tema);
+  const avisos = avisosDeContraste(paleta);
+  const segmento = segmentoDoTema(negocio.tema);
+  const mudar = (parte: Partial<Identidade>) => { setAviso(''); setConfirmarAviso(false); setId((x) => ({ ...x!, ...parte })); };
+  const comCor = (p: Papel, hex: string | null) => ({ [campoDaCor(p)]: hex }) as Partial<Identidade>;
+  const mudarCor = (p: Papel, hex: string | null) => { mudar(comCor(p, hex)); setHexDigitado((h) => ({ ...h, [p]: undefined })); };
+
+  async function subir(campo: Imagem, e: ChangeEvent<HTMLInputElement>) {
     const arquivo = e.target.files?.[0];
     e.target.value = '';
     if (!arquivo) return;
-    setErro('');
-    setEnviando(campo);
+    setErro(''); setEnviando(campo);
     try {
-      const blob = await reduzirImagem(arquivo, campo === 'logo_url' ? 512 : 1600);
-      const ext = blob.type === 'image/webp' ? 'webp' : 'jpg';
-      const caminho = `${negocio.id}/${campo === 'logo_url' ? 'logo' : 'fundo'}-${Date.now()}.${ext}`;
+      const blob = await reduzirImagem(arquivo, TAMANHO[campo], campo === 'textura_url' ? 0.75 : 0.85);
+      const caminho = `${negocio.id}/${NOME_ARQUIVO[campo]}-${Date.now()}.${blob.type === 'image/webp' ? 'webp' : 'jpg'}`;
       const { error } = await supabase.storage.from('midia').upload(caminho, blob, { contentType: blob.type, cacheControl: '31536000', upsert: false });
       if (error) throw error;
-      const url = supabase.storage.from('midia').getPublicUrl(caminho).data.publicUrl;
       setEnviadas((l) => [...l, caminho]);
-      mudar({ [campo]: url });
+      mudar({ [campo]: supabase.storage.from('midia').getPublicUrl(caminho).data.publicUrl } as Partial<Identidade>);
     } catch (falha) {
       const msg = falha instanceof Error ? falha.message : '';
       setErro(/IMAGEM|NAO_E/.test(msg) ? 'Não consegui abrir essa imagem. Tente uma foto JPG ou PNG.' : 'Não foi possível enviar a imagem. Confira a internet e tente de novo.');
@@ -47,86 +135,165 @@ export function AbaAparencia({ negocio, aoSalvar }: PropsTela) {
     }
   }
 
-  async function salvar() {
-    setErro(''); setSalvo(false); setSalvando(true);
-    const nova: Aparencia = { ...negocio.aparencia, ...ap, frase: (ap.frase ?? '').trim(), subtitulo: (ap.subtitulo ?? '').trim() };
-    const { data, error } = await supabase.from('negocios').update({ aparencia: nova }).eq('id', negocio.id).select(CAMPOS_NEGOCIO).single();
-    setSalvando(false);
-    if (error || !data) return setErro('Não foi possível salvar. Tente de novo.');
-    // Apaga do Storage as fotos que saíram de uso: as antigas trocadas e as subidas e descartadas agora
-    const emUso = [caminhoNoStorage(nova.logo_url), caminhoNoStorage(nova.fundo_url)];
-    const antigas = [caminhoNoStorage(negocio.aparencia.logo_url), caminhoNoStorage(negocio.aparencia.fundo_url)];
-    const sobras = [...antigas, ...enviadas].filter((c): c is string => Boolean(c) && !emUso.includes(c));
-    if (sobras.length) void supabase.storage.from('midia').remove(sobras);
-    setEnviadas([]);
-    aoSalvar(data as NegocioPainel);
-    setSalvo(true);
+  async function contaGotas(p: Papel) {
+    try {
+      const Classe = (window as unknown as { EyeDropper: new () => ContaGotas }).EyeDropper;
+      const hex = normalizarHex((await new Classe().open()).sRGBHex);
+      if (hex) mudarCor(p, hex);
+    } catch { /* a pessoa cancelou */ }
   }
 
-  const amostra = (ap.frase || negocio.nome).split(' ').slice(0, 2).join(' ');
+  async function salvar() {
+    setErro(''); setAviso('');
+    if (avisos.length && !confirmarAviso) { setConfirmarAviso(true); return; }
+    setSalvando(true);
+    const dados = { ...id!, frase: id!.frase?.trim() || null, subtitulo: id!.subtitulo?.trim() || null };
+    const { data, error } = await supabase.from('identidades').upsert(dados, { onConflict: 'negocio_id' }).select(CAMPOS_IDENTIDADE).single();
+    setSalvando(false);
+    if (error || !data) return setErro('Não foi possível salvar. Tente de novo.');
+    // Fotos enviadas agora e descartadas antes de salvar não servem para nada: apaga.
+    // As antigas ficam guardadas, porque o Desfazer pode precisar delas.
+    const salva = data as Identidade;
+    const emUso = [salva.logo_url, salva.capa_url, salva.textura_url].join(' ');
+    const sobras = enviadas.filter((c) => !emUso.includes(c));
+    if (sobras.length) void supabase.storage.from('midia').remove(sobras);
+    setEnviadas([]); setConfirmarAviso(false); setPegando(null);
+    setId(salva);
+    void supabase.from('identidades_historico').select('id', { count: 'exact', head: true }).eq('negocio_id', negocio.id)
+      .then(({ count }) => setVersoes(count ?? 0));
+    setAviso('Aparência salva. Já está valendo na sua página.');
+  }
+
+  async function desfazer() {
+    setErro(''); setAviso('');
+    const { data, error } = await supabase.rpc('desfazer_identidade', { p_negocio: negocio.id });
+    if (error || !data) return setErro('Não há mais nada para desfazer.');
+    setId(data as Identidade);
+    setHexDigitado({});
+    setVersoes((v) => Math.max(0, v - 1));
+    setAviso('Voltou para a versão anterior. Ela já está valendo na sua página.');
+  }
+
+  const imagem = (campo: Imagem, titulo: string, dica: string) => (
+    <div className="pp-imagem">
+      <label className="pp-enviar">
+        <input type="file" accept="image/*" onChange={(e) => subir(campo, e)} disabled={enviando !== null} />
+        {id[campo]
+          ? <img src={id[campo]!} alt="" className={campo === 'logo_url' ? 'inteira' : ''} />
+          : <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M4 20h16" /></svg>}
+        <strong>{enviando === campo ? 'Enviando…' : id[campo] ? 'Trocar' : titulo}</strong>
+        <small>{dica}</small>
+      </label>
+      {id[campo] && <button type="button" className="pp-link-botao" onClick={() => mudar({ [campo]: null } as Partial<Identidade>)}>Tirar</button>}
+    </div>
+  );
 
   return (
     <>
-      <div className="pp-previa" data-tema={negocio.tema}>
-        <Capa previa nome={negocio.nome} aparencia={ap} endereco={negocio.endereco} tituloPadrao={negocio.modulos.includes('agendamento') ? 'Escolha seu horário' : 'Faça seu pedido'} />
-        <p className="aviso-suave">Prévia da sua página. Só muda para as clientes quando você salvar.</p>
+      <div className="pp-previa">
+        <div data-tema={negocio.tema} className={`pp-mini${id.textura_url ? ' com-textura' : ''}`} style={estiloDaIdentidade(id, negocio.tema)}>
+          <Capa previa nome={negocio.nome} identidade={id} endereco={negocio.endereco} tituloPadrao="Escolha seu horário" />
+          <div className="pp-mini-corpo">
+            <p className="titulo secao-titulo">Serviços</p>
+            <span className="servico" aria-hidden="true"><span className="servico-nome">Manicure<small>40 min</small></span><strong>R$ 35,00</strong></span>
+            <span className="servico" aria-pressed="true" aria-hidden="true"><span className="servico-nome">Manicure + Pedicure<small>1h30</small></span><strong>R$ 60,00</strong></span>
+            <span className="pp-mini-botao" aria-hidden="true">Escolher horário</span>
+          </div>
+        </div>
+        <p className="aviso-suave">Prévia da sua página. Só muda para os clientes quando você salvar.</p>
       </div>
 
-      <section className="pp-cartao">
-        <h2 className="pp-subtitulo">Imagens</h2>
-        <div className="duas">
-          {(['logo_url', 'fundo_url'] as Campo[]).map((campo) => (
-            <div key={campo} className="pp-imagem">
-              <label className="pp-enviar">
-                <input type="file" accept="image/*" onChange={(e) => subir(campo, e)} disabled={enviando !== null} />
-                {ap[campo]
-                  ? <img src={ap[campo] as string} alt="" className={campo === 'logo_url' ? 'redonda' : ''} />
-                  : <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M4 20h16" /></svg>}
-                <strong>{enviando === campo ? 'Enviando…' : ap[campo] ? 'Trocar' : campo === 'logo_url' ? 'Logo' : 'Foto de fundo'}</strong>
-                <small>{campo === 'logo_url' ? 'Quadrada, aparece redonda' : 'Em pé fica melhor'}</small>
-              </label>
-              {ap[campo] && <button type="button" className="pp-link-botao" onClick={() => mudar({ [campo]: '' })}>Tirar</button>}
-            </div>
-          ))}
-        </div>
-        {ap.fundo_url && (
-          <label className="campo">Escurecer a foto para o texto aparecer: {ap.escurecer ?? ESCURECER_PADRAO}%
-            <input type="range" min={0} max={80} step={5} value={ap.escurecer ?? ESCURECER_PADRAO} onChange={(e) => mudar({ escurecer: Number(e.target.value) })} />
-          </label>
+      <section className="pp-cartao" ref={logoRef}>
+        <h2 className="pp-subtitulo">Logo</h2>
+        <div className="duas">{imagem('logo_url', 'Logo', 'PNG sem fundo fica melhor')}</div>
+        {id.logo_url && (
+          <LogoParaCores url={id.logo_url} pegando={pegando}
+            aoPegar={(hex) => { if (pegando) { mudarCor(pegando, hex); setPegando(null); } }}
+            aoMontar={(p) => { mudar(Object.fromEntries(PAPEIS.map((x) => [campoDaCor(x.papel), p[x.papel]])) as Partial<Identidade>); setHexDigitado({}); }} />
         )}
-        <p className="aviso-suave">A foto é reduzida no seu aparelho antes de enviar, então a página continua leve.</p>
       </section>
 
       <section className="pp-cartao">
-        <h2 className="pp-subtitulo">Fonte do título</h2>
-        {GRUPOS.map((g) => (
-          <div key={g} className="pp-grupo-fontes" role="group" aria-label={g}>
-            <span className="aviso-suave">{g}</span>
-            <div className="pp-fontes">
-              {FONTES.filter((f) => f.grupo === g).map((f) => (
-                <button key={f.id} type="button" className="pp-fonte" aria-pressed={ap.fonte === f.id} onClick={() => mudar({ fonte: f.id })}>
-                  <span style={estiloDaFonte(f) as CSSProperties}>{amostra}</span>
-                  <small>{f.nome}</small>
-                </button>
-              ))}
-            </div>
-          </div>
-        ))}
-        {ap.fonte && <button type="button" className="pp-link-botao pp-esquerda" onClick={() => mudar({ fonte: undefined })}>Voltar à fonte do tema</button>}
+        <h2 className="pp-subtitulo">Cores</h2>
+        <div className="pp-cores">
+          {PAPEIS.map(({ papel, nome, ajuda }) => {
+            const valor = paleta[papel];
+            const proprio = Boolean(id[campoDaCor(papel)]);
+            return (
+              <div key={papel} className={`pp-cor${pegando === papel ? ' ativa' : ''}`}>
+                <input type="color" value={valor.toLowerCase()} aria-label={nome} onChange={(e) => mudarCor(papel, normalizarHex(e.target.value))} />
+                <span className="pp-cor-nome">{nome}<small>{proprio ? ajuda : 'Cor do tema'}</small></span>
+                <input className="pp-hex" aria-label={`${nome}, código da cor`} value={hexDigitado[papel] ?? valor} maxLength={7}
+                  onChange={(e) => {
+                    const t = e.target.value;
+                    setHexDigitado((h) => ({ ...h, [papel]: t }));
+                    const ok = normalizarHex(t);
+                    if (ok && t.replace('#', '').length === 6) mudar(comCor(papel, ok));
+                  }}
+                  onBlur={() => setHexDigitado((h) => ({ ...h, [papel]: undefined }))} />
+                <div className="pp-cor-acoes">
+                  {id.logo_url && (
+                    <button type="button" className="pp-acao" aria-pressed={pegando === papel}
+                      onClick={() => { setPegando(pegando === papel ? null : papel); if (pegando !== papel) logoRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }); }}>
+                      {pegando === papel ? 'Toque na logo' : 'Pegar da logo'}
+                    </button>
+                  )}
+                  {temContaGotas && (
+                    <button type="button" className="pp-acao pp-icone" aria-label={`Conta-gotas da tela para ${nome}`} title="Conta-gotas da tela" onClick={() => contaGotas(papel)}>
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M14 4l6 6-2 2-6-6zM12 6l-8 8v4h4l8-8" /></svg>
+                    </button>
+                  )}
+                  {proprio && <button type="button" className="pp-link-botao" onClick={() => mudarCor(papel, null)}>Usar do tema</button>}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+        {avisos.length > 0 && <div className="pp-alerta" role="status">{avisos.map((a) => <p key={a}>{a}</p>)}</div>}
+        {!id.logo_url && <p className="aviso-suave">Envie a logo para pegar as cores direto dela.</p>}
+        {!temContaGotas && <p className="aviso-suave">O conta-gotas da tela só existe no Chrome do computador. No celular, use Pegar da logo.</p>}
+      </section>
+
+      <section className="pp-cartao">
+        <h2 className="pp-subtitulo">Fontes</h2>
+        <SeletorFonte rotulo="Fonte do título" tipo="titulo" valor={id.fonte_titulo} segmento={segmento}
+          amostra={(id.frase || negocio.nome).slice(0, 22)} aoEscolher={(f) => mudar({ fonte_titulo: f })} />
+        <SeletorFonte rotulo="Fonte do texto" tipo="texto" valor={id.fonte_texto} segmento={segmento}
+          amostra="Manicure + Pedicure  R$ 60,00" aoEscolher={(f) => mudar({ fonte_texto: f })} />
+      </section>
+
+      <section className="pp-cartao">
+        <h2 className="pp-subtitulo">Imagens de fundo</h2>
+        <div className="duas">
+          {imagem('capa_url', 'Foto da capa', 'No topo, atrás do título')}
+          {imagem('textura_url', 'Fundo da página', 'Textura ou foto atrás de tudo')}
+        </div>
+        {id.capa_url && (
+          <label className="campo">Escurecer a foto da capa para o texto aparecer: {id.escurecer}%
+            <input type="range" min={0} max={80} step={5} value={id.escurecer} onChange={(e) => mudar({ escurecer: Number(e.target.value) })} />
+          </label>
+        )}
+        <p className="aviso-suave">As fotos são reduzidas no seu aparelho antes de enviar, então a página continua leve.</p>
       </section>
 
       <section className="pp-cartao">
         <label className="campo">Frase de capa
-          <input value={ap.frase ?? ''} onChange={(e) => mudar({ frase: e.target.value })} placeholder="Escolha seu horário" maxLength={60} />
+          <input value={id.frase ?? ''} onChange={(e) => mudar({ frase: e.target.value })} placeholder="Escolha seu horário" maxLength={60} />
         </label>
         <label className="campo">Texto abaixo da frase
-          <input value={ap.subtitulo ?? ''} onChange={(e) => mudar({ subtitulo: e.target.value })} placeholder="Opcional" maxLength={120} />
+          <input value={id.subtitulo ?? ''} onChange={(e) => mudar({ subtitulo: e.target.value })} placeholder="Opcional" maxLength={120} />
         </label>
       </section>
 
       {erro && <p className="erro" role="alert">{erro}</p>}
-      {salvo && <p className="pp-ok" role="status">Aparência salva. Já está valendo na sua página.</p>}
-      <button type="button" className="botao" onClick={salvar} disabled={salvando || enviando !== null}>{salvando ? 'Salvando…' : 'Salvar aparência'}</button>
+      {aviso && <p className="pp-ok" role="status">{aviso}</p>}
+      {confirmarAviso && <p className="pp-alerta">Algumas cores ficam difíceis de ler (veja em Cores). Toque de novo para salvar mesmo assim.</p>}
+      <div className="pp-acoes">
+        {versoes > 0 && <button type="button" className="botao secundario" onClick={desfazer} disabled={salvando}>Desfazer última alteração</button>}
+        <button type="button" className="botao" onClick={salvar} disabled={salvando || enviando !== null}>
+          {salvando ? 'Salvando…' : confirmarAviso ? 'Salvar mesmo assim' : 'Salvar aparência'}
+        </button>
+      </div>
     </>
   );
 }
