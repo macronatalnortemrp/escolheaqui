@@ -197,3 +197,22 @@ test('identidade completa o que falta com o tema', () => {
   assert.match(e['--textura'], /url\("https:\/\/x\/t.webp"\)/);
   assert.deepEqual(estiloDaIdentidade(identidadeVazia('n1'), 'beleza'), {});
 });
+
+import { calcularPeriodo, rotuloDoPonto, variacao, somarDias, agruparPara } from './periodos.ts';
+
+test('períodos do faturamento', () => {
+  const agora = new Date('2026-12-06T23:30:00Z'); // 20:30 em Fortaleza
+  assert.deepEqual(calcularPeriodo('hoje', 'America/Fortaleza', undefined, agora), { inicio: '2026-12-06', fim: '2026-12-06', agrupar: 'hora' });
+  assert.deepEqual(calcularPeriodo('semana', 'America/Fortaleza', undefined, agora), { inicio: '2026-11-30', fim: '2026-12-06', agrupar: 'dia' });
+  assert.deepEqual(calcularPeriodo('mes', 'America/Fortaleza', undefined, agora), { inicio: '2026-12-01', fim: '2026-12-31', agrupar: 'dia' });
+  assert.equal(calcularPeriodo('mes', 'America/Fortaleza', undefined, new Date('2027-02-10T12:00:00Z')).fim, '2027-02-28');
+  assert.deepEqual(calcularPeriodo('ano', 'America/Fortaleza', undefined, agora), { inicio: '2026-01-01', fim: '2026-12-31', agrupar: 'mes' });
+  assert.deepEqual(calcularPeriodo('periodo', 'America/Fortaleza', { inicio: '2026-12-10', fim: '2026-09-01' }, agora), { inicio: '2026-09-01', fim: '2026-12-10', agrupar: 'semana' });
+  assert.equal(agruparPara('2025-01-01', '2026-01-01'), 'mes');
+  assert.equal(somarDias('2026-03-01', -1), '2026-02-28');
+  assert.equal(rotuloDoPonto('dia', '2026-12-01', 0), '1/12');
+  assert.equal(rotuloDoPonto('mes', '2026-11-01', 2), 'jan');
+  assert.equal(rotuloDoPonto('hora', '2026-12-06', 14), '14h');
+  assert.equal(variacao(150, 100), 50);
+  assert.equal(variacao(80, 0), null);
+});

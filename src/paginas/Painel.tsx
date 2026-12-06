@@ -13,20 +13,22 @@ import { AbaEquipe } from './painel/AbaEquipe.tsx';
 import { AbaAjustes } from './painel/AbaAjustes.tsx';
 import { AbaAparencia } from './painel/AbaAparencia.tsx';
 import { AbaMensagens } from './painel/AbaMensagens.tsx';
+import { AbaFaturamento } from './painel/AbaFaturamento.tsx';
 
 const ICONES: Record<string, ReactNode> = {
   agenda: <><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M3 10h18M8 3v4M16 3v4" /></>,
   pedidos: <><path d="M6 3h12l1 18H5z" /><path d="M9 7a3 3 0 0 0 6 0" /></>,
   servicos: <path d="M4 6h16M4 12h16M4 18h10" />,
   equipe: <><circle cx="12" cy="8" r="4" /><path d="M4 21c1-4 4-6 8-6s7 2 8 6" /></>,
+  faturamento: <><path d="M4 20V10M10 20V4M16 20v-7M22 20H2" /></>,
   ajustes: <><circle cx="12" cy="12" r="3" /><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1" /></>,
 };
 
 function menuDo(n: NegocioPainel): { id: Tela; nome: string }[] {
   const agenda = n.modulos.includes('agendamento');
   return agenda
-    ? [{ id: 'agenda', nome: 'Agenda' }, { id: 'servicos', nome: 'Serviços' }, { id: 'equipe', nome: 'Equipe' }, { id: 'ajustes', nome: 'Ajustes' }]
-    : [{ id: 'pedidos', nome: 'Pedidos' }, { id: 'ajustes', nome: 'Ajustes' }];
+    ? [{ id: 'agenda', nome: 'Agenda' }, { id: 'servicos', nome: 'Serviços' }, { id: 'equipe', nome: 'Equipe' }, { id: 'faturamento', nome: 'Faturamento' }, { id: 'ajustes', nome: 'Ajustes' }]
+    : [{ id: 'pedidos', nome: 'Pedidos' }, { id: 'faturamento', nome: 'Faturamento' }, { id: 'ajustes', nome: 'Ajustes' }];
 }
 
 const TITULO_SUB: Partial<Record<Tela, string>> = { aparencia: 'Aparência', mensagens: 'Mensagens', negocio: 'Meu negócio' };
@@ -126,6 +128,7 @@ export function Painel() {
         )}
         {atual === 'servicos' && <AbaServicos negocio={negocio} />}
         {atual === 'equipe' && <AbaEquipe negocio={negocio} />}
+        {atual === 'faturamento' && <AbaFaturamento {...props} />}
         {atual === 'ajustes' && <AbaAjustes {...props} />}
         {atual === 'aparencia' && <AbaAparencia key={negocio.id} {...props} />}
         {atual === 'mensagens' && <AbaMensagens key={negocio.id} {...props} />}

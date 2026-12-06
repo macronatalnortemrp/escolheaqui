@@ -194,3 +194,55 @@
 .pp-fonte-opcao { min-height: 56px; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 0 10px; border: none; border-radius: 10px; background: none; color: var(--tinta); cursor: pointer; text-align: left; }
 .pp-fonte-opcao:hover { background: var(--fundo); }
 .pp-fonte-opcao[aria-pressed='true'] { background: var(--fundo); box-shadow: inset 0 0 0 2px var(--tinta); }
+
+/* Agenda: falta, avulso e valor ajustado */
+.pp-chip.faltou { background: #FDECEA; color: #9A2A1F; }
+.pp-chip.avulso { background: #EEF0FB; color: #2A3A8F; }
+.pp-ag.faltou { opacity: .75; }
+.pp-ag.avulso { border-style: dotted; }
+.pp-riscado { color: var(--suave); text-decoration: line-through; font-size: 13px; }
+.pp-ajuste-valor { display: flex; gap: 8px; align-items: flex-end; }
+.pp-ajuste-valor .campo { flex: 1; }
+.pp-ajuste-valor .botao { min-height: 46px; flex: none; padding: 0 18px; }
+.pp-valor-avulso { font-size: 16px; margin-right: auto; }
+.pp-avulso { border: 1.5px solid var(--tinta); }
+
+/* Faturamento */
+.pp-segmentado { display: flex; gap: 4px; padding: 4px; background: var(--superficie); border: 1px solid var(--linha); border-radius: 24px; overflow-x: auto; scrollbar-width: none; }
+.pp-segmentado::-webkit-scrollbar { display: none; }
+.pp-segmentado button { flex: 1 0 auto; min-height: 40px; padding: 0 14px; border: none; border-radius: 20px; background: none; color: var(--suave); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.pp-segmentado button[aria-pressed='true'] { background: var(--tinta); color: var(--superficie); }
+.pp-numeros { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+@media (min-width: 700px) { .pp-numeros { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.pp-numero { background: var(--superficie); border: 1px solid var(--linha); border-radius: 14px; padding: 12px 14px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.pp-numero > span { font-size: 13px; color: var(--suave); }
+.pp-numero > strong { font-size: 24px; font-weight: 800; font-stretch: 80%; letter-spacing: -.01em; overflow-wrap: anywhere; }
+.pp-numero > small { font-size: 12px; color: var(--suave); }
+.pp-numero.principal { grid-column: 1 / -1; background: var(--tinta); color: var(--superficie); border-color: var(--tinta); }
+.pp-numero.principal > span, .pp-numero.principal > small { color: #C9CCD1; }
+.pp-numero.principal > strong { font-size: 38px; }
+.pp-numero small.sobe { color: #8FE0B0; }
+.pp-numero small.desce { color: #FFB3A8; }
+
+.pp-grafico { margin: 0; display: flex; flex-direction: column; gap: 6px; }
+.pp-grafico svg { width: 100%; height: auto; display: block; }
+.pp-grafico .grade { stroke: var(--linha); stroke-width: 1; }
+.pp-grafico .eixo { font-size: 12px; fill: var(--suave); font-family: inherit; }
+.pp-grafico .g-barra { fill: var(--tinta); }
+.pp-grafico .g-barra.foco { fill: #2340D6; }
+.pp-grafico .alvo { fill: transparent; cursor: pointer; }
+.pp-grafico .anterior { fill: none; stroke: #9AA0A6; stroke-width: 2; stroke-dasharray: 6 5; pointer-events: none; }
+.pp-grafico figcaption { font-size: 13px; color: var(--suave); min-height: 20px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.pp-grafico figcaption strong { color: var(--tinta); }
+.pp-grafico .leg { display: inline-block; width: 14px; height: 10px; border-radius: 2px; }
+.pp-grafico .barra-leg { background: var(--tinta); }
+.pp-grafico .linha-leg { height: 0; border-top: 2px dashed #9AA0A6; margin-left: 8px; }
+
+.pp-barras { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.pp-barras li { display: grid; grid-template-columns: minmax(0, 9em) minmax(0, 1fr) auto; gap: 10px; align-items: center; font-size: 14px; }
+.pp-barras .nome { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pp-barras .trilho { height: 10px; border-radius: 5px; background: var(--fundo); overflow: hidden; }
+.pp-barras .trilho span { display: block; height: 100%; border-radius: 5px; background: var(--tinta); }
+.pp-barras .valor { color: var(--suave); font-size: 13px; white-space: nowrap; }
+.pp-lado-a-lado { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+@media (min-width: 700px) { .pp-lado-a-lado { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

@@ -207,10 +207,37 @@ update plataforma_config set whatsapp_suporte = '5584900000000';
 select testes.confere((select whatsapp_suporte from plataforma_config) is null, 'dono não muda o WhatsApp de suporte');
 select testes.confere((select status from agendamentos where cliente_nome = 'Juliana') = 'confirmado', 'dono confirma agendamento');
 
+-- Faturamento: passado conta sozinho, falta e cancelado não; avulso entra; valor cobrado substitui o preço
+insert into agendamentos (negocio_id, numero, profissional_id, servicos, periodo, valor_centavos, cliente_nome, cliente_tel, status)
+select (select valor::uuid from testes.ids where chave = 'mani'), 900 + n, (select valor::uuid from testes.ids where chave = 'ana'),
+       jsonb_build_array(jsonb_build_object('nome', nome, 'preco_centavos', preco)),
+       tstzrange(now() - make_interval(days => d), now() - make_interval(days => d) + interval '40 minutes'), preco, cliente, tel, st
+from (values (1, 3, 'Mão', 2500, 'Paula', '84911110000', 'confirmado'),
+             (2, 2, 'Mão e pé', 5000, 'Paula', '(84) 91111-0000', 'pendente'),
+             (3, 1, 'Pé', 3000, 'Rita', '84922220000', 'faltou'),
+             (4, 1, 'Mão', 2500, 'Sol', '84933330000', 'cancelado')) t(n, d, nome, preco, cliente, tel, st);
+update agendamentos set valor_cobrado_centavos = 4500 where numero = 902 and negocio_id = (select valor::uuid from testes.ids where chave = 'mani');
+insert into atendimentos_avulsos (negocio_id, quando, descricao, valor_centavos)
+  values ((select valor::uuid from testes.ids where chave = 'mani'), now() - interval '1 day', 'Esmaltação', 4000);
+create temp table fat as select faturamento((select valor::uuid from testes.ids where chave = 'mani'),
+  (now() at time zone 'America/Fortaleza')::date - 6, (now() at time zone 'America/Fortaleza')::date + 1, 'dia') as f;
+select testes.confere((select (f->'resumo'->>'faturado')::int from fat) = 11000, 'faturado = 25 + 45 (valor cobrado) + 40 (avulso)');
+select testes.confere((select (f->'resumo'->>'atendimentos')::int from fat) = 3, 'conta 3 atendimentos realizados');
+select testes.confere((select (f->'resumo'->>'faltas')::int from fat) = 1 and (select (f->'resumo'->>'cancelados')::int from fat) = 1, 'falta e cancelado ficam de fora');
+select testes.confere((select (f->'resumo'->>'a_receber')::int from fat) = 6500, 'a receber: horários de amanhã (40 + 25)');
+select testes.confere((select (f->'resumo'->>'clientes_voltaram')::int from fat) = 1, 'cliente que voltou é reconhecida pelo telefone');
+select testes.confere((select jsonb_array_length(f->'serie') from fat) = 8, 'série com um ponto por dia');
+select testes.confere((select (select sum((x->>'atual')::int) from jsonb_array_elements(f->'serie') x) from fat) = 11000, 'série soma o faturado');
+select testes.confere((select f->'servicos'->0->>'nome' from fat) = 'Mão e pé', 'serviço que mais faturou primeiro');
+select testes.confere((select jsonb_array_length(faturamento((select valor::uuid from testes.ids where chave = 'mani'),
+  '2026-01-01', '2026-12-31', 'mes')->'serie')) = 12, 'agrupado por mês dá 12 pontos no ano');
+
 -- ---------------------------------------------------------------- outra pessoa logada
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000c1', false);
 select testes.confere((select count(*) from agendamentos) = 0, 'outra pessoa logada não vê agendamentos');
 select testes.espera_erro($$select criar_negocio('X', 'xyz-abc', '84999990000', 'moda')$$, 'SO_ADMIN');
+select testes.espera_erro($$select faturamento((select valor::uuid from testes.ids where chave = 'mani'), current_date - 7, current_date)$$, 'SEM_PERMISSAO');
+select testes.confere((select count(*) from atendimentos_avulsos) = 0, 'outra pessoa não vê atendimentos avulsos');
 
 -- ---------------------------------------------------------------- admin da plataforma
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000a', false);

@@ -47,7 +47,7 @@ O link do convite vale **7 dias** e só pode ser usado **uma vez**.
 2. Preenche nome, e-mail e uma senha de pelo menos 8 caracteres e toca em **Criar meu acesso**.
    Não precisa confirmar e-mail: a conta já nasce confirmada.
 3. Cai direto no **painel** (`/painel`). O menu fica embaixo no celular (em cima no computador):
-   **Agenda**, **Serviços**, **Equipe** e **Ajustes**.
+   **Agenda**, **Serviços**, **Equipe**, **Faturamento** e **Ajustes**.
 
 **Agenda**
    - no topo, a lista **Deixe sua página pronta** mostra o que falta configurar (some quando tudo está feito);
@@ -55,12 +55,22 @@ O link do convite vale **7 dias** e só pode ser usado **uma vez**.
    - **Confirmar** marca o horário como confirmado;
    - **Avisar no WhatsApp** abre a conversa com o cliente com a mensagem de confirmação pronta; depois do
      horário o botão vira **Agradecer no WhatsApp**, com a mensagem de agradecimento;
-   - **Cancelar** (pede confirmação) libera o horário; **Marcar como atendido** aparece depois que o horário passou.
+   - **Cancelar** (pede confirmação) libera o horário enquanto ele não passou;
+   - a faixa de dias começa uma semana atrás. Depois que o horário passa, ele conta sozinho como atendido, e aparecem
+     **Cliente faltou** (tira do faturamento; dá para desfazer) e **Ajustar valor** (desconto ou adicional);
+   - **Registrar atendimento avulso**: cliente que chegou sem agendar (serviço, valor, dia, hora e, se quiser, o nome).
 
 **Serviços**: editar nome, descrição, preço e duração; criar serviço novo; ligar ou desligar.
 
 **Equipe e horários**: profissionais e seus dias e horários de trabalho, com pausa opcional.
 Quando só uma pessoa atende, o cliente não precisa escolher e o nome dela entra sozinho nos horários e nas mensagens.
+
+**Faturamento**: Hoje, 7 dias, Este mês, Este ano ou um período escolhido.
+   - faturado (com a comparação com o período anterior), a receber dos horários marcados, atendimentos e ticket médio,
+     clientes que voltaram (reconhecidas pelo telefone), faltas e cancelamentos, avulsos;
+   - gráfico por hora, dia, semana ou mês com a linha do período anterior (toque numa barra para ver o valor);
+   - serviços que mais faturaram, dias mais cheios, horários mais procurados e, com mais de uma pessoa, o faturamento por profissional.
+   - Conta todo horário que já passou, menos cancelados e faltas, mais os avulsos. O valor é o do serviço, ou o ajustado.
 
 **Ajustes**
    - **Aparência**: a identidade visual do cliente, guardada na tabela `identidades` (uma linha por negócio).

@@ -18,7 +18,7 @@ export interface NegocioPainel {
 export const CAMPOS_NEGOCIO = 'id, nome, slug, tema, modulos, recursos, fuso, whatsapp, endereco, mensagens, status, vence_em';
 
 /** Telas do painel. As três últimas ficam dentro de Ajustes. */
-export type Tela = 'agenda' | 'pedidos' | 'servicos' | 'equipe' | 'ajustes' | 'aparencia' | 'mensagens' | 'negocio';
+export type Tela = 'agenda' | 'pedidos' | 'servicos' | 'equipe' | 'faturamento' | 'ajustes' | 'aparencia' | 'mensagens' | 'negocio';
 export const DENTRO_DE_AJUSTES: Tela[] = ['aparencia', 'mensagens', 'negocio'];
 
 export interface PropsTela {
