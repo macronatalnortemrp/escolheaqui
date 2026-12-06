@@ -1,0 +1,72 @@
+/* Componentes base. Só usam as variáveis de src/temas/temas.css. */
+*, *::before, *::after { box-sizing: border-box; }
+button, input, select, textarea { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid var(--foco); outline-offset: 2px; }
+
+/* Botão de escolha (tamanho, pagamento, categoria) */
+.escolha {
+  min-height: 44px; padding: 0 16px; border-radius: 22px;
+  border: 1px solid var(--linha); background: var(--superficie); color: var(--tinta);
+  font-size: 15px; font-weight: 500; cursor: pointer;
+}
+.escolha[aria-pressed='true'] { background: var(--selecao); color: var(--selecao-texto); border-color: var(--tinta); font-weight: 700; }
+.escolha:disabled { opacity: .45; text-decoration: line-through; cursor: not-allowed; }
+
+/* Grupo de opções (ponto da carne, adicionais) */
+.grupo { border: none; margin: 0; padding: 0; }
+.grupo legend { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 15px; font-weight: 700; padding-bottom: 4px; }
+.grupo .obrigatorio { font-size: 11px; font-weight: 700; background: var(--tinta); color: var(--fundo); padding: 2px 8px; border-radius: 10px; }
+.grupo .limite { font-size: 13px; font-weight: 400; color: var(--suave); }
+.opcao { width: 100%; min-height: 48px; display: flex; align-items: center; gap: 12px; border-bottom: 1px solid var(--linha); font-size: 15px; cursor: pointer; }
+.opcao input { position: absolute; opacity: 0; pointer-events: none; }
+.opcao .marca { width: 22px; height: 22px; flex: none; border: 2px solid var(--tinta); border-radius: 6px; display: flex; align-items: center; justify-content: center; }
+.opcao input[type='radio'] + .marca { border-radius: 50%; }
+.opcao input:checked + .marca { background: var(--realce); }
+.opcao input:focus-visible + .marca { outline: 3px solid var(--foco); outline-offset: 2px; }
+.opcao .marca svg { opacity: 0; }
+.opcao input:checked + .marca svg { opacity: 1; }
+.opcao .nome { flex: 1; }
+.opcao .extra { font-weight: 600; white-space: nowrap; }
+
+/* Seletor de quantidade */
+.quantidade { display: inline-flex; align-items: center; height: 48px; border: 1px solid var(--linha); border-radius: 24px; background: var(--superficie); }
+.quantidade button { width: 44px; height: 46px; border: none; background: none; font-size: 20px; cursor: pointer; }
+.quantidade button:disabled { opacity: .35; cursor: not-allowed; }
+.quantidade output { min-width: 20px; text-align: center; font-weight: 700; }
+
+/* Barra flutuante com resumo e ação */
+.barra {
+  position: fixed; left: 50%; transform: translateX(-50%); z-index: 20;
+  bottom: calc(16px + env(safe-area-inset-bottom));
+  width: min(448px, calc(100% - 32px)); min-height: 64px; border-radius: 32px;
+  background: var(--tinta); color: var(--fundo);
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 8px 8px 8px 22px; box-shadow: 0 12px 32px rgb(0 0 0 / .28);
+}
+.barra .resumo { display: flex; flex-direction: column; font-size: 13px; }
+.barra .resumo strong { font-size: 17px; white-space: nowrap; }
+.barra .acao { min-height: 48px; padding: 0 20px; border-radius: 24px; border: none; background: var(--realce); color: var(--realce-texto); font-size: 15px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+.barra .acao:disabled { opacity: .5; cursor: not-allowed; }
+
+/* Talão, comanda e cartão de horário: o papel de fechamento */
+.talao {
+  background: var(--papel); color: var(--papel-tinta);
+  border-top: 2px dashed var(--papel-linha); border-bottom: 2px dashed var(--papel-linha); border-radius: 4px;
+  padding: 16px 18px; font-family: var(--fonte-papel); font-size: 13px;
+  display: flex; flex-direction: column; gap: 6px; box-shadow: 0 10px 30px rgb(0 0 0 / .08);
+}
+.talao .linha { display: flex; justify-content: space-between; gap: 12px; }
+.talao .linha > span:last-child { white-space: nowrap; }
+.talao .detalhe { padding-left: 22px; opacity: .8; }
+.talao .total { border-top: 1px dashed var(--papel-linha); padding-top: 8px; font-size: 18px; font-weight: 600; }
+.talao .cabecalho { font-weight: 600; }
+.cartao-horario { border-radius: var(--raio); overflow: hidden; border-top: 2px dashed var(--papel-linha); border-bottom: 2px dashed var(--papel-linha); background: var(--papel); }
+.cartao-horario .topo { background: var(--selecao); color: var(--selecao-texto); padding: 14px 18px; display: flex; justify-content: space-between; align-items: flex-end; }
+[data-tema='beleza'] .cartao-horario .topo { background: var(--realce); color: var(--tinta); }
+.cartao-horario .topo .hora { font-family: var(--fonte-titulo); font-weight: var(--titulo-peso); font-size: 52px; line-height: .9; }
+.cartao-horario .talao { border: none; box-shadow: none; border-radius: 0; }
+
+/* Botão principal e botão do WhatsApp (é um link de verdade) */
+.botao { min-height: 56px; border-radius: 28px; border: none; background: var(--acento); color: var(--acento-texto); font-size: 16px; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 10px; padding: 0 22px; cursor: pointer; text-decoration: none; }
+.botao.whatsapp { background: var(--verde-whats); color: #FFFFFF; }
+.botao[aria-disabled='true'] { opacity: .5; }

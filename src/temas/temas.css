@@ -1,0 +1,77 @@
+/*
+  Temas da plataforma. Cada negócio recebe data-tema="moda|comida|barbearia|beleza" no elemento raiz.
+  Os componentes usam só estas variáveis, nunca cores fixas. Para um tema novo, copie um bloco e ajuste.
+  A cor da marca escolhida pelo dono na Aparência sobrescreve --marca (o contraste é calculado no código).
+*/
+
+:root {
+  --fonte-texto: 'Archivo', system-ui, sans-serif;
+  --fonte-papel: 'Spline Sans Mono', ui-monospace, monospace;
+  --verde-whats: #1E8E5A;
+  --erro: #B42318;
+  --foco: #2340D6;
+}
+
+[data-tema] {
+  background: var(--fundo);
+  color: var(--tinta);
+  font-family: var(--fonte-texto);
+}
+
+/* Moda: editorial, preto e branco, títulos condensados enormes */
+[data-tema='moda'] {
+  --fundo: #F4F4F2; --superficie: #FFFFFF; --tinta: #000000; --suave: #4D4D4D; --linha: #DEDED9;
+  --acento: #000000; --acento-texto: #FFFFFF;
+  --selecao: #000000; --selecao-texto: #FFFFFF;
+  --realce: #FFFFFF; --realce-texto: #000000;
+  --capa: radial-gradient(120% 80% at 70% 25%, #6B625A 0%, #3A3531 55%, #23201E 100%); --capa-texto: #FFFFFF;
+  --papel: #FFFFFF; --papel-tinta: #2F4FA8; --papel-linha: #A9B7D6;
+  --fonte-titulo: 'Archivo', sans-serif; --titulo-largura: 62%; --titulo-peso: 900; --titulo-caixa: uppercase; --titulo-altura: .88;
+  --raio: 10px; --raio-foto: 4px; --proporcao-foto: 4 / 5;
+}
+
+/* Comida: mostarda, ketchup e marrom, letra de letreiro */
+[data-tema='comida'] {
+  --fundo: #FFFFFF; --superficie: #FBF4EC; --tinta: #2A1A12; --suave: #6B5548; --linha: #F0E6DC;
+  --acento: #D6332A; --acento-texto: #FFFFFF;
+  --selecao: #FFC53D; --selecao-texto: #2A1A12;
+  --realce: #FFC53D; --realce-texto: #2A1A12;
+  --capa: #FFC53D; --capa-texto: #2A1A12;
+  --papel: #FFF1A8; --papel-tinta: #4A3018; --papel-linha: #C9A93A;
+  --fonte-titulo: 'Lilita One', sans-serif; --titulo-largura: 100%; --titulo-peso: 400; --titulo-caixa: none; --titulo-altura: 1;
+  --raio: 16px; --raio-foto: 14px; --proporcao-foto: 1 / 1;
+}
+
+/* Barbearia: verde-garrafa e latão, letras de placa antiga */
+[data-tema='barbearia'] {
+  --fundo: #EDEFEC; --superficie: #FFFFFF; --tinta: #12302A; --suave: #4C5E58; --linha: #D2D7D3;
+  --acento: #12302A; --acento-texto: #FFFFFF;
+  --selecao: #12302A; --selecao-texto: #FFFFFF;
+  --realce: #E3C48A; --realce-texto: #12302A;
+  --capa: radial-gradient(110% 80% at 70% 20%, #2F5A4E 0%, #183B32 55%, #0E241E 100%); --capa-texto: #FFFFFF;
+  --papel: #FFFFFF; --papel-tinta: #12302A; --papel-linha: #B98B3E;
+  --fonte-titulo: 'Big Shoulders Display', sans-serif; --titulo-largura: 100%; --titulo-peso: 900; --titulo-caixa: uppercase; --titulo-altura: .88;
+  --raio: 12px; --raio-foto: 8px; --proporcao-foto: 3 / 4;
+}
+
+/* Beleza (manicure, salão): rosa-chá e ameixa, serifada elegante */
+[data-tema='beleza'] {
+  --fundo: #F7F1EF; --superficie: #FFFFFF; --tinta: #3B1F2B; --suave: #6E5560; --linha: #E6D6D2;
+  --acento: #3B1F2B; --acento-texto: #FFFFFF;
+  --selecao: #3B1F2B; --selecao-texto: #FFFFFF;
+  --realce: #EBCFCB; --realce-texto: #3B1F2B;
+  --capa: radial-gradient(100% 90% at 70% 30%, #F0D7D3 0%, #E3BDB8 60%, #D4A7A2 100%); --capa-texto: #3B1F2B;
+  --papel: #FFFFFF; --papel-tinta: #3B1F2B; --papel-linha: #D9A9A6;
+  --fonte-titulo: 'Gloock', serif; --titulo-largura: 100%; --titulo-peso: 400; --titulo-caixa: none; --titulo-altura: 1.05;
+  --raio: 20px; --raio-foto: 16px; --proporcao-foto: 1 / 1;
+}
+
+.titulo {
+  margin: 0;
+  font-family: var(--fonte-titulo);
+  font-stretch: var(--titulo-largura);
+  font-weight: var(--titulo-peso);
+  text-transform: var(--titulo-caixa);
+  line-height: var(--titulo-altura);
+  text-wrap: balance;
+}

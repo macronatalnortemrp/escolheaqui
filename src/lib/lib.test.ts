@@ -1,0 +1,71 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { brl, telefoneBonito, whatsappInternacional, dataCurta, hora, numeroPedido } from './formatar.ts';
+import { crc16, pixCopiaECola } from './pix.ts';
+import { linkWhatsApp, mensagemAgendamento, mensagemPedido, type AgendamentoCriado, type PedidoCriado } from './whatsapp.ts';
+
+test('dinheiro em reais', () => {
+  assert.equal(brl(8990), 'R$ 89,90');
+  assert.equal(brl(0), 'R$ 0,00');
+  assert.equal(brl(123456), 'R$ 1.234,56');
+});
+
+test('telefones', () => {
+  assert.equal(whatsappInternacional('(84) 99999-0000'), '5584999990000');
+  assert.equal(whatsappInternacional('5584999990000'), '5584999990000');
+  assert.equal(telefoneBonito('84999990000'), '(84) 99999-0000');
+  assert.equal(telefoneBonito('5584999990000'), '(84) 99999-0000');
+  assert.equal(numeroPedido(42), '0042');
+});
+
+test('datas no fuso do negócio', () => {
+  const d = new Date('2026-11-28T17:30:00Z'); // 14:30 em Fortaleza
+  assert.equal(hora(d, 'America/Fortaleza'), '14:30');
+  assert.equal(dataCurta(d, 'America/Fortaleza'), 'sábado, 28/11');
+});
+
+test('CRC do Pix confere com o exemplo do manual do Banco Central', () => {
+  const semCrc = '00020126580014br.gov.bcb.pix0136123e4567-e12b-12d1-a456-4266554400005204000053039865802BR5913Fulano de Tal6008BRASILIA62070503***6304';
+  assert.equal(crc16(semCrc), '1D3D');
+});
+
+test('Pix copia e cola com valor', () => {
+  const codigo = pixCopiaECola({ chave: 'bellamoda@email.com', nome: 'Bella Moda Ltda', cidade: 'Natal', valorCentavos: 18780, identificador: 'PED0042' });
+  assert.match(codigo, /^000201/);
+  assert.ok(codigo.includes('0014br.gov.bcb.pix0119bellamoda@email.com'));
+  assert.ok(codigo.includes('5406187.80'));
+  assert.ok(codigo.includes('0507PED0042'));
+  assert.equal(codigo.slice(-4), crc16(codigo.slice(0, -4)));
+});
+
+test('mensagem de pedido usa o que o banco devolveu', () => {
+  const p: PedidoCriado = {
+    numero: 43, negocio: 'Chapa Quente', whatsapp: '5584999990000', endereco_negocio: 'Av. Central, 300', pix_chave: null,
+    itens: [{ nome: 'Smash da Chapa', quantidade: 2, variacao: null, opcoes: ['Ao ponto', 'Bacon'], observacao: 'sem cebola', total_centavos: 6400 }],
+    subtotal_centavos: 6400, taxa_centavos: 500, total_centavos: 6900, entrega: 'entrega', pagamento: 'dinheiro',
+  };
+  const m = mensagemPedido(p, { nome: 'João', telefone: '(84) 98888-7777', endereco: 'Rua dos Coqueiros, 45', bairro: 'Centro', trocoParaCentavos: 10000 });
+  assert.equal(m, [
+    '*NOVO PEDIDO #0043* – Chapa Quente', '',
+    '*Cliente:* João', '*WhatsApp:* (84) 98888-7777', '',
+    '*Itens:*', '2x Smash da Chapa – R$ 64,00', '   ao ponto, bacon', '   Obs.: sem cebola', '',
+    'Subtotal: R$ 64,00', 'Entrega (Centro): R$ 5,00', '*Total: R$ 69,00*', '',
+    '*Pagamento:* Dinheiro', 'Troco para: R$ 100,00', '',
+    '*Entregar em:* Rua dos Coqueiros, 45',
+  ].join('\n'));
+  assert.ok(linkWhatsApp(p.whatsapp, m).startsWith('https://wa.me/5584999990000?text=*NOVO%20PEDIDO'));
+});
+
+test('mensagem de agendamento em casa', () => {
+  const a: AgendamentoCriado = {
+    numero: 208, negocio: 'Studio Íris', whatsapp: '5584966663333', fuso: 'America/Fortaleza', endereco_negocio: null,
+    profissional: 'Ana', servicos: [{ nome: 'Mão e pé', preco_centavos: 5000, duracao_min: 90 }],
+    inicio: '2026-11-27T18:00:00Z', fim: '2026-11-27T19:30:00Z', valor_centavos: 6500, taxa_deslocamento_centavos: 1500, local: 'domicilio',
+  };
+  const m = mensagemAgendamento(a, { nome: 'Juliana', telefone: '84977772222', endereco: 'Rua das Acácias, 210', corEsmalte: 'Nude' });
+  assert.ok(m.includes('*Data:* sexta, 27/11'));
+  assert.ok(m.includes('*Horário:* 15:00 às 16:30'));
+  assert.ok(m.includes('*Local:* Em casa: Rua das Acácias, 210'));
+  assert.ok(m.includes('*Cor do esmalte:* Nude'));
+  assert.ok(m.includes('*Valor:* R$ 65,00 (inclui R$ 15,00 de deslocamento), pagamento no local'));
+});
