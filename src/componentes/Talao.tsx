@@ -8,7 +8,7 @@ export interface LinhaTalao {
 
 interface TalaoProps {
   titulo: string;      // "Pedido", "Comanda" ou "Agendamento"
-  numero: number;
+  numero?: number;    // sem número = ainda não reservado
   negocio: string;
   linhas: LinhaTalao[];
   totalRotulo?: string;
@@ -18,9 +18,9 @@ interface TalaoProps {
 /** O papel de fechamento: talão (moda), comanda (comida). As cores vêm do tema. */
 export function Talao({ titulo, numero, negocio, linhas, totalRotulo = 'Total', total }: TalaoProps) {
   return (
-    <div className="talao" role="group" aria-label={`${titulo} número ${numero}`}>
+    <div className="talao" role="group" aria-label={numero ? `${titulo} número ${numero}` : titulo}>
       <div className="linha cabecalho">
-        <span>{titulo} nº {numeroPedido(numero)}</span>
+        <span>{titulo}{numero ? ` nº ${numeroPedido(numero)}` : ''}</span>
         <span>{negocio}</span>
       </div>
       {linhas.map((l, i) => (

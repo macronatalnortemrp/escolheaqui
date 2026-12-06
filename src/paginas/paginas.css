@@ -1,0 +1,76 @@
+/* Layout das páginas públicas. Só usa variáveis do tema (src/temas/temas.css). */
+body { margin: 0; }
+.pagina { max-width: 480px; margin: 0 auto; min-height: 100dvh; background: var(--fundo); color: var(--tinta); padding-bottom: 120px; }
+.conteudo { padding: 16px 20px 0; display: flex; flex-direction: column; gap: 18px; }
+
+.capa {
+  background: var(--capa); color: var(--capa-texto);
+  padding: calc(20px + env(safe-area-inset-top)) 20px 26px; min-height: 300px;
+  display: flex; flex-direction: column; justify-content: space-between; gap: 16px;
+}
+[data-tema='beleza'] .capa { margin: 10px 10px 0; border-radius: 28px; }
+.capa-nome { font-family: var(--fonte-titulo); font-size: 22px; }
+.capa-titulo { font-size: clamp(44px, 14vw, 72px); }
+[data-tema='beleza'] .capa-titulo { font-size: clamp(36px, 11vw, 50px); }
+.capa-sub { margin: 0; font-size: 14px; opacity: .8; }
+
+.secao-titulo { font-size: 30px; }
+[data-tema='beleza'] .secao-titulo { font-size: 26px; }
+.pagina-titulo { font-size: 48px; }
+[data-tema='beleza'] .pagina-titulo, [data-tema='comida'] .pagina-titulo { font-size: 34px; }
+
+.topo { display: flex; align-items: center; gap: 8px; padding: calc(12px + env(safe-area-inset-top)) 10px 0; }
+.voltar { width: 44px; height: 44px; border: none; background: none; color: var(--tinta); display: flex; align-items: center; justify-content: center; border-radius: 50%; cursor: pointer; }
+.resumo-chip { margin-left: auto; margin-right: 10px; font-size: 13px; padding: 6px 12px; border-radius: 16px; background: var(--superficie); }
+
+.alternar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; padding: 4px; border-radius: 26px; background: var(--superficie); border: 1px solid var(--linha); }
+.alternar button { min-height: 44px; border: none; border-radius: 22px; background: transparent; color: var(--tinta); font-size: 14px; font-weight: 600; cursor: pointer; }
+.alternar button[aria-pressed='true'] { background: var(--tinta); color: var(--fundo); }
+
+.servicos { display: flex; flex-direction: column; gap: 8px; }
+[data-tema='beleza'] .servicos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.servico { min-height: 64px; width: 100%; border-radius: var(--raio); border: 1px solid var(--linha); background: var(--superficie); color: var(--tinta); padding: 12px 14px; display: flex; align-items: center; gap: 12px; text-align: left; font-size: 16px; cursor: pointer; }
+[data-tema='beleza'] .servico { min-height: 100px; flex-direction: column; align-items: flex-start; justify-content: space-between; }
+.servico[aria-pressed='true'] { background: var(--selecao); color: var(--selecao-texto); border-color: var(--tinta); }
+.servico-nome { flex: 1; display: flex; flex-direction: column; gap: 2px; font-weight: 600; }
+.servico-nome small { font-weight: 400; font-size: 13px; opacity: .75; }
+
+.faixa { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin: 0 -20px; padding: 0 20px; }
+.faixa::-webkit-scrollbar { display: none; }
+.faixa .escolha { flex: none; }
+.dia { flex: none; width: 58px; height: 74px; border-radius: 14px; border: 1px solid var(--linha); background: var(--superficie); color: var(--tinta); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 12px; cursor: pointer; }
+.dia strong { font-size: 22px; }
+.dia[aria-pressed='true'] { background: var(--selecao); color: var(--selecao-texto); border-color: var(--tinta); }
+.dia:disabled { opacity: .4; cursor: not-allowed; }
+
+.bloco { display: flex; flex-direction: column; gap: 8px; }
+.rotulo { font-size: 14px; font-weight: 600; padding: 0; }
+.horarios { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.horario { min-height: 46px; border-radius: 12px; border: 1px solid var(--linha); background: var(--superficie); color: var(--tinta); font-weight: 600; font-size: 15px; cursor: pointer; }
+.horario[aria-pressed='true'] { background: var(--realce); color: var(--realce-texto); border-color: var(--tinta); }
+.vazio { margin: 0; padding: 16px; border-radius: var(--raio); background: var(--superficie); border: 1px dashed var(--linha); font-size: 14px; color: var(--suave); }
+.aviso-suave { margin: 0; font-size: 13px; color: var(--suave); }
+.centro { text-align: center; }
+.erro { margin: 0; color: var(--erro); font-size: 14px; font-weight: 600; }
+
+.campo { display: flex; flex-direction: column; gap: 5px; font-size: 13px; color: var(--suave); }
+.campo input { min-height: 46px; border: 1px solid var(--linha); border-radius: 12px; padding: 0 14px; font-size: 16px; color: var(--tinta); background: var(--superficie); min-width: 0; }
+.duas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.cores { display: flex; flex-wrap: wrap; gap: 10px; }
+.cor { width: 44px; height: 44px; border-radius: 50%; border: 1.5px solid transparent; background: transparent; padding: 4px; cursor: pointer; }
+.cor span { display: block; width: 100%; height: 100%; border-radius: 50%; box-shadow: inset 0 0 0 1px rgb(0 0 0 / .12); }
+.cor[aria-pressed='true'] { border-color: var(--tinta); }
+.botao:disabled { opacity: .6; cursor: wait; }
+
+.reservado { background: var(--tinta); color: var(--fundo); padding-top: 48px; }
+[data-tema='beleza'] .reservado { background: #3B1F2B; color: #FFFFFF; }
+.reservado .texto-claro { margin: 0; font-size: 16px; line-height: 1.45; opacity: .85; }
+.papel-inclinado { transform: rotate(-2deg); margin: 8px 0 12px; filter: drop-shadow(0 20px 30px rgb(0 0 0 / .35)); }
+@media (prefers-reduced-motion: no-preference) {
+  .papel-inclinado { animation: destaca .6s ease-out both; }
+  @keyframes destaca { from { transform: translateY(40px) rotate(0); } to { transform: translateY(0) rotate(-2deg); } }
+}
+
+.aviso-pagina { max-width: 420px; margin: 0 auto; padding: 80px 24px; text-align: center; font-family: var(--fonte-texto); color: #1A1D21; }
+.aviso-pagina h1 { font-size: 28px; margin: 0 0 8px; }
+.aviso-pagina p { margin: 0; color: #5C636B; line-height: 1.5; }

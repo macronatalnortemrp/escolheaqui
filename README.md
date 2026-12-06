@@ -28,6 +28,26 @@ opção obrigatória é exigida; taxa por bairro; preço promocional; estoque ba
 dono aceita convite, vê só os dados dele, muda a aparência, mas não muda o próprio plano;
 admin cria e suspende negócio; negócio suspenso sai do ar.
 
+## Rotas do site
+
+| Endereço | O que abre |
+| --- | --- |
+| `/` | Início da plataforma (provisório) |
+| `/demo` | Vitrine dos componentes nos 4 temas |
+| `/<slug>` | Página do negócio. Agendamento já funciona (ex.: `/studio-iris`); pedidos em construção |
+
+O arquivo `public/_redirects` faz a hospedagem entregar o `index.html` para qualquer endereço,
+e o próprio site decide o que mostrar.
+
+## Publicar na Cloudflare Pages
+
+1. dash.cloudflare.com > **Workers & Pages** > **Create** > **Pages** > **Connect to Git** e escolha `escolheaqui`.
+2. **Framework preset:** Vite (ou nenhum). **Build command:** `npm run build`. **Build output directory:** `dist`.
+3. **Environment variables:** `VITE_SUPABASE_URL` = `https://polmtlpqorexjvwicxxf.supabase.co` e
+   `VITE_SUPABASE_ANON_KEY` = a chave *publishable* do Supabase (Project Settings > API Keys).
+   Essa chave é pública por natureza: quem protege os dados são as regras de RLS do banco.
+4. **Save and Deploy.** Cada push na branch `main` publica de novo sozinho.
+
 ## Como rodar
 
 Precisa do Node.js 20 ou mais novo.
@@ -81,7 +101,7 @@ npm run db:testar            # testes do banco (precisa do PostgreSQL instalado 
 
 ## Próximos passos
 
-1. Página pública do negócio (`/:slug`) ligada ao Supabase, começando pelo segmento do primeiro piloto.
+1. Página pública de pedidos (loja e lanchonete). A de agendamento já está pronta.
 2. Painel do dono: agenda ou pedidos, cadastro de serviços e produtos, aparência.
 3. Painel da plataforma: lista de negócios e criação com convite.
 4. Upload de fotos no Supabase Storage, com compressão para WebP no navegador.

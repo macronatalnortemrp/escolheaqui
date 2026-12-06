@@ -1,13 +1,16 @@
-import { createClient } from '@supabase/supabase-js';
+import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 
 const url = import.meta.env.VITE_SUPABASE_URL as string | undefined;
 const chave = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
 
-if (!url || !chave) {
-  throw new Error('Configure VITE_SUPABASE_URL e VITE_SUPABASE_ANON_KEY no arquivo .env.local (veja .env.example)');
-}
-
-export const supabase = createClient(url, chave);
+// Sem as variáveis, o site abre (a vitrine /demo funciona), mas qualquer acesso ao banco avisa o que falta.
+export const supabase: SupabaseClient = url && chave
+  ? createClient(url, chave)
+  : (new Proxy({}, {
+      get() {
+        throw new Error('Configure VITE_SUPABASE_URL e VITE_SUPABASE_ANON_KEY no .env.local (veja .env.example)');
+      },
+    }) as SupabaseClient);
 
 /** Mensagens amigáveis para os erros que as funções do banco devolvem */
 export const ERROS: Record<string, string> = {

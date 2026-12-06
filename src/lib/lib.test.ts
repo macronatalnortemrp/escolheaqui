@@ -69,3 +69,15 @@ test('mensagem de agendamento em casa', () => {
   assert.ok(m.includes('*Cor do esmalte:* Nude'));
   assert.ok(m.includes('*Valor:* R$ 65,00 (inclui R$ 15,00 de deslocamento), pagamento no local'));
 });
+
+import { proximosDias, hojeNoFuso } from './datas.ts';
+
+test('dias do calendário no fuso do negócio', () => {
+  // 02:00 UTC de 9/12 ainda é 8/12 (23h) em Fortaleza
+  const agora = new Date('2026-12-09T02:00:00Z');
+  assert.equal(hojeNoFuso('America/Fortaleza', agora), '2026-12-08');
+  const dias = proximosDias('America/Fortaleza', 3, agora);
+  assert.deepEqual(dias.map((d) => [d.iso, d.rotulo, d.semana]), [
+    ['2026-12-08', 'Hoje', 2], ['2026-12-09', 'Amanhã', 3], ['2026-12-10', 'Qui', 4],
+  ]);
+});
