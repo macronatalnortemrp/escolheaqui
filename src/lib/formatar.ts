@@ -41,3 +41,12 @@ export function hora(data: Date, fuso: string): string {
 export function numeroPedido(n: number): string {
   return String(n).padStart(4, '0');
 }
+
+/** "Studio Íris & Cia" -> "studio-iris-cia": o endereço do negócio */
+export function paraSlug(texto: string): string {
+  return texto
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')
+    .slice(0, 40).replace(/-+$/g, '');
+}
+

@@ -4,6 +4,10 @@ import { useEffect, useState } from 'react';
 import { carregarAgenda, type DadosAgenda } from './lib/api.ts';
 import { Agendamento } from './paginas/Agendamento.tsx';
 import { Demo } from './Demo.tsx';
+import { Entrar } from './paginas/Entrar.tsx';
+import { Plataforma } from './paginas/Plataforma.tsx';
+import { Painel } from './paginas/Painel.tsx';
+import { Convite } from './paginas/Convite.tsx';
 
 function Aviso({ titulo, texto }: { titulo: string; texto: string }) {
   return (
@@ -47,5 +51,9 @@ export function App() {
 
   if (!slug) return <Aviso titulo="Escolhe Aqui" texto="Pedidos e agendamentos que chegam direto no WhatsApp do seu negócio." />;
   if (slug === 'demo') return <Demo />;
+  if (slug === 'entrar') return <Entrar />;
+  if (slug === 'plataforma') return <Plataforma />;
+  if (slug === 'painel') return <Painel />;
+  if (slug === 'convite') return <Convite token={caminho.split('/')[2] ?? ''} />;
   return <PaginaNegocio slug={decodeURIComponent(slug).toLowerCase()} />;
 }

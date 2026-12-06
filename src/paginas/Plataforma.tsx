@@ -1,0 +1,199 @@
+// /plataforma: painel do administrador (você). Lista os negócios, cria negócio novo e gera convites.
+import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { supabase } from '../lib/supabase.ts';
+import { sair, useSessao } from '../lib/sessao.ts';
+import { linkWhatsApp } from '../lib/whatsapp.ts';
+import { paraSlug, telefoneBonito } from '../lib/formatar.ts';
+
+interface LinhaNegocio {
+  id: string;
+  nome: string;
+  slug: string;
+  segmento_id: string;
+  status: 'teste' | 'ativo' | 'suspenso';
+  vence_em: string | null;
+  whatsapp: string;
+}
+
+interface Segmento {
+  id: string;
+  nome: string;
+}
+
+interface ConviteGerado {
+  negocio: string;
+  whatsapp: string;
+  token: string;
+}
+
+const STATUS = { teste: 'Teste grátis', ativo: 'Ativo', suspenso: 'Suspenso' } as const;
+
+function erroAmigavel(msg: string): string {
+  if (/slug_key|duplicate/i.test(msg)) return 'Esse link já está em uso. Escolha outro.';
+  if (/slug/i.test(msg)) return 'Link inválido ou reservado. Use só letras, números e hífen (mínimo 3).';
+  if (/whatsapp/i.test(msg)) return 'WhatsApp inválido. Use DDD + número, ex.: 84 99999-0000.';
+  if (/nome/i.test(msg)) return 'O nome precisa ter entre 2 e 60 letras.';
+  return 'Não foi possível salvar. Tente de novo.';
+}
+
+function CartaoConvite({ convite, aoFechar }: { convite: ConviteGerado; aoFechar: () => void }) {
+  const link = `${window.location.origin}/convite/${convite.token}`;
+  const [copiado, setCopiado] = useState(false);
+  const texto = `Olá! Seu acesso ao Escolhe Aqui está pronto. Toque no link para criar sua senha e ver a agenda de ${convite.negocio}:\n${link}\n\nO link vale por 7 dias.`;
+  const copiar = async () => {
+    try {
+      await navigator.clipboard.writeText(link);
+      setCopiado(true);
+    } catch {
+      setCopiado(false);
+    }
+  };
+  return (
+    <section className="pp-cartao pp-convite" aria-label="Convite gerado">
+      <h2 className="pp-subtitulo">Convite de {convite.negocio}</h2>
+      <p className="aviso-suave">Mande este link para o dono. Ele cria a senha e já entra no painel. Vale por 7 dias e só pode ser usado uma vez.</p>
+      <code className="pp-link">{link}</code>
+      <div className="pp-acoes">
+        <button type="button" className="botao secundario" onClick={copiar}>{copiado ? 'Link copiado' : 'Copiar link'}</button>
+        <a className="botao whatsapp" href={linkWhatsApp(convite.whatsapp, texto)} target="_blank" rel="noopener">Mandar no WhatsApp do dono</a>
+      </div>
+      <button type="button" className="pp-link-botao" onClick={aoFechar}>Fechar</button>
+    </section>
+  );
+}
+
+export function Plataforma() {
+  const sessao = useSessao();
+  const [negocios, setNegocios] = useState<LinhaNegocio[] | null>(null);
+  const [segmentos, setSegmentos] = useState<Segmento[]>([]);
+  const [convite, setConvite] = useState<ConviteGerado | null>(null);
+  const [nome, setNome] = useState('');
+  const [slug, setSlug] = useState('');
+  const [slugEditado, setSlugEditado] = useState(false);
+  const [whats, setWhats] = useState('');
+  const [segmento, setSegmento] = useState('');
+  const [erro, setErro] = useState('');
+  const [salvando, setSalvando] = useState(false);
+
+  const carregar = useCallback(async () => {
+    const [n, s] = await Promise.all([
+      supabase.from('negocios').select('id, nome, slug, segmento_id, status, vence_em, whatsapp').order('criado_em', { ascending: false }),
+      supabase.from('segmentos').select('id, nome').order('nome'),
+    ]);
+    setNegocios((n.data ?? []) as LinhaNegocio[]);
+    setSegmentos((s.data ?? []) as Segmento[]);
+  }, []);
+
+  useEffect(() => {
+    if (sessao.carregando) return;
+    if (!sessao.usuario) window.location.assign('/entrar?voltar=/plataforma');
+    else if (sessao.ehAdmin) void carregar();
+  }, [sessao, carregar]);
+
+  async function criar(e: FormEvent) {
+    e.preventDefault();
+    setErro('');
+    if (!segmento) return setErro('Escolha o segmento.');
+    setSalvando(true);
+    const { data, error } = await supabase.rpc('criar_negocio', {
+      p_nome: nome.trim(), p_slug: slug, p_whatsapp: whats, p_segmento: segmento,
+    });
+    setSalvando(false);
+    if (error) return setErro(erroAmigavel(error.message));
+    const r = data as { negocio_id: string; convite: string };
+    const digitos = whats.replace(/\D/g, '');
+    setConvite({ negocio: nome.trim(), whatsapp: digitos.startsWith('55') ? digitos : `55${digitos}`, token: r.convite });
+    setNome(''); setSlug(''); setSlugEditado(false); setWhats(''); setSegmento('');
+    void carregar();
+  }
+
+  async function novoConvite(n: LinhaNegocio) {
+    const { data, error } = await supabase.from('convites').insert({ negocio_id: n.id }).select('token').single();
+    if (error || !data) return setErro('Não foi possível gerar o convite.');
+    setConvite({ negocio: n.nome, whatsapp: n.whatsapp, token: (data as { token: string }).token });
+    window.scrollTo(0, 0);
+  }
+
+  async function mudarStatus(n: LinhaNegocio, status: LinhaNegocio['status']) {
+    const { error } = await supabase.from('negocios').update({ status }).eq('id', n.id);
+    if (error) return setErro('Não foi possível mudar a situação.');
+    void carregar();
+  }
+
+  if (sessao.carregando || !sessao.usuario) return <div className="pp pp-centro"><p className="aviso-suave">Carregando…</p></div>;
+  if (!sessao.ehAdmin) {
+    return (
+      <div className="pp pp-centro">
+        <div className="pp-cartao">
+          <h1 className="titulo pp-titulo">Área do administrador</h1>
+          <p className="aviso-suave">A sua conta não é administradora da plataforma.</p>
+          <a className="botao" href="/painel">Ir para o meu painel</a>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="pp">
+      <header className="pp-topo">
+        <span className="pp-marca">Escolhe Aqui · Plataforma</span>
+        <button type="button" className="pp-link-botao" onClick={sair}>Sair</button>
+      </header>
+      <main className="pp-conteudo">
+        {convite && <CartaoConvite convite={convite} aoFechar={() => setConvite(null)} />}
+
+        <form className="pp-cartao" onSubmit={criar}>
+          <h2 className="pp-subtitulo">Novo negócio</h2>
+          <label className="campo">Nome do negócio
+            <input value={nome} onChange={(e) => { setNome(e.target.value); if (!slugEditado) setSlug(paraSlug(e.target.value)); }} required />
+          </label>
+          <label className="campo">Link da página
+            <span className="pp-prefixo"><span>{window.location.host}/</span>
+              <input value={slug} onChange={(e) => { setSlug(paraSlug(e.target.value)); setSlugEditado(true); }} required minLength={3} />
+            </span>
+          </label>
+          <div className="duas">
+            <label className="campo">WhatsApp do dono
+              <input value={whats} onChange={(e) => setWhats(e.target.value)} inputMode="tel" placeholder="84 99999-0000" required />
+            </label>
+            <label className="campo">Segmento
+              <select value={segmento} onChange={(e) => setSegmento(e.target.value)} required>
+                <option value="">Escolha</option>
+                {segmentos.map((s) => <option key={s.id} value={s.id}>{s.nome}</option>)}
+              </select>
+            </label>
+          </div>
+          {erro && <p className="erro" role="alert">{erro}</p>}
+          <button type="submit" className="botao" disabled={salvando}>{salvando ? 'Criando…' : 'Criar negócio e gerar convite'}</button>
+          <p className="aviso-suave">O negócio começa em teste grátis por 14 dias, já com os serviços modelo do segmento.</p>
+        </form>
+
+        <section className="pp-cartao">
+          <h2 className="pp-subtitulo">Negócios ({negocios?.length ?? 0})</h2>
+          {negocios === null && <p className="aviso-suave">Carregando…</p>}
+          <ul className="pp-lista">
+            {negocios?.map((n) => (
+              <li key={n.id} className="pp-item">
+                <div className="pp-item-topo">
+                  <span className="pp-item-nome">{n.nome}<small>/{n.slug} · {segmentos.find((s) => s.id === n.segmento_id)?.nome ?? n.segmento_id} · {telefoneBonito(n.whatsapp)}</small></span>
+                  <label className="pp-status">
+                    <span className="sr">Situação de {n.nome}</span>
+                    <select value={n.status} onChange={(e) => mudarStatus(n, e.target.value as LinhaNegocio['status'])}>
+                      {Object.entries(STATUS).map(([v, r]) => <option key={v} value={v}>{r}</option>)}
+                    </select>
+                  </label>
+                </div>
+                {n.vence_em && <span className="aviso-suave">Vence em {n.vence_em.split('-').reverse().join('/')}</span>}
+                <div className="pp-acoes">
+                  <a className="pp-acao" href={`/${n.slug}`} target="_blank" rel="noopener">Ver página</a>
+                  <a className="pp-acao" href={`/painel?negocio=${n.id}`}>Abrir painel</a>
+                  <button type="button" className="pp-acao" onClick={() => novoConvite(n)}>Novo convite</button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      </main>
+    </div>
+  );
+}

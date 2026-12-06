@@ -81,3 +81,17 @@ test('dias do calendário no fuso do negócio', () => {
     ['2026-12-08', 'Hoje', 2], ['2026-12-09', 'Amanhã', 3], ['2026-12-10', 'Qui', 4],
   ]);
 });
+
+import { lerPeriodo } from './datas.ts';
+import { paraSlug } from './formatar.ts';
+
+test('lê o período que vem do banco', () => {
+  const [ini, fim] = lerPeriodo('["2026-12-08 12:00:00+00","2026-12-08 12:40:00+00")');
+  assert.equal(ini.toISOString(), '2026-12-08T12:00:00.000Z');
+  assert.equal(fim.toISOString(), '2026-12-08T12:40:00.000Z');
+});
+
+test('gera o link do negócio a partir do nome', () => {
+  assert.equal(paraSlug('Studio Íris & Cia'), 'studio-iris-cia');
+  assert.equal(paraSlug('  Barbearia do Zé!! '), 'barbearia-do-ze');
+});

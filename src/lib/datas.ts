@@ -29,3 +29,11 @@ export function proximosDias(fuso: string, quantos: number, agora = new Date()):
     };
   });
 }
+
+/** '["2026-12-08 12:00:00+00","2026-12-08 12:40:00+00")' -> [Date, Date] */
+export function lerPeriodo(periodo: string): [Date, Date] {
+  const partes = periodo.replace(/[[\]()"]/g, '').split(',');
+  const paraIso = (t: string) => t.trim().replace(' ', 'T').replace(/([+-]\d\d)$/, '$1:00');
+  return [new Date(paraIso(partes[0])), new Date(paraIso(partes[1]))];
+}
+

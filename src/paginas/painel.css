@@ -1,0 +1,56 @@
+/* Telas internas (login, convite, painel do dono, plataforma): visual neutro da própria plataforma,
+   igual para todos os negócios. Define as mesmas variáveis dos temas para reaproveitar os componentes. */
+.pp {
+  --fundo: #F5F6F4; --superficie: #FFFFFF; --tinta: #1A1D21; --suave: #5C636B; --linha: #E2E4E0;
+  --acento: #1A1D21; --acento-texto: #FFFFFF; --selecao: #1A1D21; --selecao-texto: #FFFFFF;
+  --realce: #E8ECFC; --realce-texto: #1A1D21; --papel: #FFFFFF; --papel-tinta: #1A1D21; --papel-linha: #C9CCC6;
+  --fonte-titulo: 'Archivo', sans-serif; --titulo-largura: 62%; --titulo-peso: 800; --titulo-caixa: none; --titulo-altura: 1;
+  --raio: 14px;
+  min-height: 100dvh; background: var(--fundo); color: var(--tinta); font-family: var(--fonte-texto);
+}
+.pp-centro { display: flex; align-items: center; justify-content: center; padding: 24px 16px; box-sizing: border-box; }
+.pp-cartao { width: 100%; max-width: 440px; background: var(--superficie); border: 1px solid var(--linha); border-radius: 18px; padding: 24px 20px; box-sizing: border-box; display: flex; flex-direction: column; gap: 14px; }
+.pp-conteudo .pp-cartao { max-width: none; }
+.pp-marca { font-stretch: 125%; font-weight: 800; font-size: 14px; letter-spacing: .04em; }
+.pp-titulo { font-size: 40px; }
+.pp-subtitulo { margin: 0; font-size: 18px; font-weight: 700; }
+
+.pp-topo { position: sticky; top: 0; z-index: 5; background: var(--superficie); border-bottom: 1px solid var(--linha); padding: calc(10px + env(safe-area-inset-top)) 16px 10px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.pp-conteudo { max-width: 760px; margin: 0 auto; padding: 20px 16px 60px; display: flex; flex-direction: column; gap: 16px; }
+
+.pp-acoes { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.pp-acoes .botao { min-height: 46px; flex: 1 1 auto; font-size: 15px; }
+.pp-acao { min-height: 40px; padding: 0 14px; border-radius: 20px; border: 1px solid var(--linha); background: var(--superficie); color: var(--tinta); font-size: 14px; font-weight: 500; display: inline-flex; align-items: center; text-decoration: none; cursor: pointer; }
+.pp-link-botao { min-height: 40px; border: none; background: none; color: var(--suave); text-decoration: underline; text-underline-offset: 3px; font-size: 14px; cursor: pointer; padding: 0 6px; }
+
+.botao.secundario { background: var(--superficie); color: var(--tinta); border: 1px solid var(--linha); }
+.botao.perigo { background: #B42318; color: #FFFFFF; }
+
+.pp select, .campo select { min-height: 46px; border: 1px solid var(--linha); border-radius: 12px; padding: 0 10px; font-size: 16px; color: var(--tinta); background: var(--superficie); }
+.pp-prefixo { display: flex; align-items: center; min-height: 46px; border: 1px solid var(--linha); border-radius: 12px; background: var(--superficie); overflow: hidden; }
+.pp-prefixo > span { padding-left: 12px; color: var(--suave); font-size: 14px; white-space: nowrap; }
+.pp-prefixo input { border: none !important; flex: 1; min-width: 0; padding-left: 2px !important; }
+
+.pp-convite { border-color: #2340D6; box-shadow: 0 0 0 3px #E8ECFC; }
+.pp-link { display: block; padding: 12px; border-radius: 10px; background: var(--fundo); font-size: 13px; word-break: break-all; }
+
+.pp-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.pp-item { border: 1px solid var(--linha); border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 10px; background: var(--superficie); }
+.pp-item-topo { display: flex; align-items: flex-start; gap: 12px; }
+.pp-item-nome { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; font-weight: 700; font-size: 16px; }
+.pp-item-nome small { font-weight: 400; font-size: 13px; color: var(--suave); }
+.pp-status select { min-height: 40px; font-size: 14px; }
+
+.pp-alerta { margin: 0; padding: 12px 14px; border-radius: 12px; background: #FFF6E3; border: 1px solid #F2B84B; color: #5E4510; font-size: 14px; }
+.pp-hora { flex: none; width: 58px; display: flex; flex-direction: column; font-weight: 800; font-size: 18px; }
+.pp-hora small { font-weight: 400; font-size: 12px; color: var(--suave); }
+.pp-chip { flex: none; font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 10px; background: #E6F4EC; color: #1E6B45; }
+.pp-chip.pendente { background: #FFF6E3; color: #7A5A12; }
+.pp-chip.concluido { background: #EEF0EC; color: var(--suave); }
+.pp-ag.pendente { border: 1.5px dashed #D19A2A; }
+.pp-detalhes { margin: 0; display: grid; grid-template-columns: 84px 1fr; gap: 4px 8px; font-size: 14px; }
+.pp-detalhes dt { color: var(--suave); }
+.pp-detalhes dd { margin: 0; overflow-wrap: anywhere; }
+.pp-contagem { min-height: 14px; font-size: 11px; font-weight: 700; }
+
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

@@ -35,6 +35,14 @@ admin cria e suspende negócio; negócio suspenso sai do ar.
 | `/` | Início da plataforma (provisório) |
 | `/demo` | Vitrine dos componentes nos 4 temas |
 | `/<slug>` | Página do negócio. Agendamento já funciona (ex.: `/studio-iris`); pedidos em construção |
+| `/entrar` | Login do admin e dos donos |
+| `/plataforma` | Painel do admin: negócios, situação e convites |
+| `/painel` | Painel do dono: agenda |
+| `/convite/<código>` | O dono cria a conta pelo convite |
+
+O passo a passo de acesso do admin e dos donos está em **ACESSO.md**.
+
+A criação da conta do dono roda na função `supabase/functions/convite` (Edge Function, já publicada no Supabase).
 
 O arquivo `public/_redirects` faz a hospedagem entregar o `index.html` para qualquer endereço,
 e o próprio site decide o que mostrar.
