@@ -4,6 +4,7 @@ import { supabase } from '../lib/supabase.ts';
 import { sair, useSessao } from '../lib/sessao.ts';
 import { linkWhatsApp } from '../lib/whatsapp.ts';
 import { paraSlug, telefoneBonito } from '../lib/formatar.ts';
+import { erroAmigavel } from '../lib/painel.ts';
 
 interface LinhaNegocio {
   id: string;
@@ -27,14 +28,6 @@ interface ConviteGerado {
 }
 
 const STATUS = { teste: 'Teste grátis', ativo: 'Ativo', suspenso: 'Suspenso' } as const;
-
-function erroAmigavel(msg: string): string {
-  if (/slug_key|duplicate/i.test(msg)) return 'Esse link já está em uso. Escolha outro.';
-  if (/slug/i.test(msg)) return 'Link inválido ou reservado. Use só letras, números e hífen (mínimo 3).';
-  if (/whatsapp/i.test(msg)) return 'WhatsApp inválido. Use DDD + número, ex.: 84 99999-0000.';
-  if (/nome/i.test(msg)) return 'O nome precisa ter entre 2 e 60 letras.';
-  return 'Não foi possível salvar. Tente de novo.';
-}
 
 function CartaoConvite({ convite, aoFechar }: { convite: ConviteGerado; aoFechar: () => void }) {
   const link = `${window.location.origin}/convite/${convite.token}`;
@@ -186,7 +179,7 @@ export function Plataforma() {
                 {n.vence_em && <span className="aviso-suave">Vence em {n.vence_em.split('-').reverse().join('/')}</span>}
                 <div className="pp-acoes">
                   <a className="pp-acao" href={`/${n.slug}`} target="_blank" rel="noopener">Ver página</a>
-                  <a className="pp-acao" href={`/painel?negocio=${n.id}`}>Abrir painel</a>
+                  <a className="pp-acao" href={`/painel?negocio=${n.id}`}>Entrar como dono</a>
                   <button type="button" className="pp-acao" onClick={() => novoConvite(n)}>Novo convite</button>
                 </div>
               </li>

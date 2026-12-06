@@ -95,3 +95,33 @@ test('gera o link do negócio a partir do nome', () => {
   assert.equal(paraSlug('Studio Íris & Cia'), 'studio-iris-cia');
   assert.equal(paraSlug('  Barbearia do Zé!! '), 'barbearia-do-ze');
 });
+
+import { paraCentavos, centavosParaCampo, whatsappParaSalvar, problemaNoDia, erroAmigavel } from './painel.ts';
+
+test('preço digitado vira centavos', () => {
+  assert.equal(paraCentavos('89'), 8900);
+  assert.equal(paraCentavos('89,9'), 8990);
+  assert.equal(paraCentavos('R$ 89,90'), 8990);
+  assert.equal(paraCentavos('1.234,50'), 123450);
+  assert.equal(paraCentavos('1.234'), 123400);
+  assert.equal(paraCentavos('89.90'), 8990);
+  assert.equal(paraCentavos(''), null);
+  assert.equal(paraCentavos('abc'), null);
+  assert.equal(paraCentavos('1,234'), null);
+  assert.equal(centavosParaCampo(8990), '89,90');
+});
+
+test('whatsapp para salvar', () => {
+  assert.equal(whatsappParaSalvar('(84) 99999-0000'), '5584999990000');
+  assert.equal(whatsappParaSalvar('+55 84 3222-1111'), '558432221111');
+  assert.equal(whatsappParaSalvar('99999'), null);
+});
+
+test('dia de expediente', () => {
+  const base = { trabalha: true, inicio: '09:00', fim: '18:00', intervalo: true, intervaloInicio: '12:00', intervaloFim: '13:00' };
+  assert.equal(problemaNoDia(base), null);
+  assert.equal(problemaNoDia({ ...base, fim: '08:00' }), 'o fim precisa ser depois do início');
+  assert.equal(problemaNoDia({ ...base, intervaloFim: '19:00' }), 'o intervalo precisa ficar dentro do expediente');
+  assert.equal(problemaNoDia({ ...base, trabalha: false, fim: '' }), null);
+  assert.match(erroAmigavel('CAMPO_SO_ADMIN'), /administrador/);
+});

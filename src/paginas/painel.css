@@ -54,3 +54,48 @@
 .pp-contagem { min-height: 14px; font-size: 11px; font-weight: 700; }
 
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* Aviso de que o admin está mexendo no negócio de um cliente: faixa azul fixa no topo, impossível de esquecer. */
+.pp-faixa-admin { background: #2340D6; color: #FFFFFF; padding: calc(8px + env(safe-area-inset-top)) 16px 8px; display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: center; justify-content: space-between; font-size: 13px; line-height: 1.35; }
+.pp-faixa-admin a { color: #FFFFFF; font-weight: 700; text-underline-offset: 3px; }
+.pp-faixa-admin + .pp-topo { padding-top: 10px; }
+
+/* Abas: rolam de lado no celular, ficam numa linha no computador */
+.pp-abas { flex-basis: 100%; display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; margin: 2px -16px -10px; padding: 0 12px; }
+.pp-abas::-webkit-scrollbar { display: none; }
+.pp-aba { flex: none; min-height: 44px; padding: 0 12px; border: none; border-bottom: 2.5px solid transparent; background: none; color: var(--suave); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.pp-aba[aria-current='page'] { color: var(--tinta); border-bottom-color: var(--tinta); }
+.pp-aba:focus-visible { outline: 2px solid #2340D6; outline-offset: -2px; border-radius: 6px; }
+
+.pp-ok { margin: 0; color: #1E6B45; font-size: 14px; font-weight: 600; }
+.pp-admin { min-width: 0; margin: 6px 0 0; padding: 14px; border: 1.5px dashed #2340D6; border-radius: 14px; display: flex; flex-direction: column; gap: 12px; background: #F6F8FF; }
+.pp-admin legend { padding: 0 6px; font-size: 12px; font-weight: 700; color: #2340D6; }
+
+.pp-form-item { display: flex; flex-direction: column; gap: 12px; }
+.pp-preco { flex: none; font-size: 16px; }
+.pp-item.desligado, .pp-cartao.desligado { background: var(--fundo); }
+.pp-item.desligado .pp-item-nome, .pp-item.desligado .pp-preco { color: var(--suave); text-decoration: line-through; text-decoration-thickness: 1px; }
+
+/* Interruptor feito com checkbox de verdade: funciona com teclado e leitor de tela */
+.pp-interruptor { display: inline-flex; align-items: center; gap: 10px; min-height: 40px; font-size: 14px; cursor: pointer; }
+.pp-interruptor input { appearance: none; flex: none; width: 42px; height: 24px; margin: 0; border-radius: 12px; background: #C9CCC6; position: relative; cursor: pointer; transition: background .15s; }
+.pp-interruptor input::after { content: ''; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #FFFFFF; transition: transform .15s; }
+.pp-interruptor input:checked { background: #1E6B45; }
+.pp-interruptor input:checked::after { transform: translateX(18px); }
+.pp-interruptor input:focus-visible { outline: 2px solid #2340D6; outline-offset: 2px; }
+
+/* Semana de trabalho */
+.pp-semana { display: flex; flex-direction: column; border: 1px solid var(--linha); border-radius: 14px; overflow: hidden; }
+.pp-dia { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 10px 12px; border-top: 1px solid var(--linha); }
+.pp-dia:first-child { border-top: none; }
+.pp-dia:not(.ligado) { background: var(--fundo); }
+.pp-dia-nome { width: 104px; display: flex; align-items: center; gap: 8px; min-height: 40px; font-weight: 700; font-size: 15px; cursor: pointer; }
+.pp-dia-nome input { width: 20px; height: 20px; accent-color: #1A1D21; margin: 0; }
+.pp-dia-horas { flex: 1 1 220px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+.pp-faixa-hora { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 13px; color: var(--suave); }
+.pp-faixa-hora input { width: 6.2em; min-height: 40px; border: 1px solid var(--linha); border-radius: 10px; padding: 0 8px; font: inherit; font-size: 15px; color: var(--tinta); background: var(--superficie); }
+.pp-pausa .pp-link-botao { min-height: 32px; padding: 0 4px; }
+.pp-folga { font-size: 14px; color: var(--suave); }
+.pp-esquerda { align-self: flex-start; padding: 0; text-align: left; }
+
+@media (prefers-reduced-motion: reduce) { .pp-interruptor input, .pp-interruptor input::after { transition: none; } }

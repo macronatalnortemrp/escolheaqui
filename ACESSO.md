@@ -9,8 +9,22 @@ Endereço atual: **https://escolheaqui.pages.dev** (quando houver domínio próp
 3. Você cai em **/plataforma**. Ali você:
    - vê todos os negócios, com link, segmento, WhatsApp e vencimento;
    - muda a situação de cada um: **Teste grátis**, **Ativo** ou **Suspenso** (suspenso tira a página do ar sem apagar nada);
-   - abre a página pública (**Ver página**) ou o painel do negócio (**Abrir painel**), para dar suporte;
+   - abre a página pública (**Ver página**) ou **Entrar como dono** (veja abaixo);
    - gera um **Novo convite** quando o dono perdeu o link ou ele venceu.
+
+### Entrar como dono
+
+Em **/plataforma**, toque em **Entrar como dono** no negócio do cliente. Abre o painel dele, com uma faixa azul
+no topo lembrando que você está mexendo no negócio de outra pessoa. Ali você faz tudo o que o dono faz
+(agenda, serviços, equipe e horários, dados do negócio) e, na aba **Meu negócio**, aparece um quadro
+**Só o administrador vê** com três campos a mais:
+
+- **Link da página**: troca o endereço (ex.: `/studio-iris` para `/studio-iris-natal`). O link antigo para de
+  funcionar na hora; o painel avisa disso antes de salvar.
+- **Situação**: teste, ativo ou suspenso.
+- **Vencimento**: a data em que o plano vence.
+
+O dono não consegue mudar esses três, nem por truque: o banco recusa.
 
 Esqueceu a senha? No painel do Supabase, abra **Authentication > Users**, encontre o seu e-mail e use
 **Send password recovery** ou defina uma senha nova.
@@ -31,12 +45,24 @@ O link do convite vale **7 dias** e só pode ser usado **uma vez**.
 1. Recebe o link no WhatsApp e toca nele (`escolheaqui.pages.dev/convite/...`).
 2. Preenche nome, e-mail e uma senha de pelo menos 8 caracteres e toca em **Criar meu acesso**.
    Não precisa confirmar e-mail: a conta já nasce confirmada.
-3. Cai direto no **painel** (`/painel`), na **Agenda**:
+3. Cai direto no **painel** (`/painel`). As abas ficam logo abaixo do nome do negócio.
+
+**Agenda**
    - os horários aparecem por dia; os que esperam confirmação ficam com borda tracejada;
    - **Confirmar** marca o horário como confirmado;
    - **Avisar no WhatsApp** abre a conversa com o cliente com a mensagem pronta;
    - **Cancelar** (pede confirmação) libera o horário para outra pessoa;
    - **Marcar como atendido** aparece depois que o horário passou.
+
+**Serviços**: editar nome, descrição, preço e duração; criar serviço novo; ligar ou desligar
+(desligado some da página, mas continua nos agendamentos antigos).
+
+**Equipe e horários**: adicionar profissional; marcar os dias de trabalho de cada um, com início, fim e uma
+pausa opcional (almoço); o botão **Usar o horário de segunda nos outros dias marcados** poupa digitação;
+tirar alguém da agenda sem apagar (férias, saiu da equipe). O cliente só consegue reservar dentro desses horários.
+
+**Meu negócio**: nome, WhatsApp que recebe os pedidos, endereço, frase de capa e o texto abaixo dela.
+
 4. Nas próximas vezes, entra por **escolheaqui.pages.dev/entrar** com o e-mail e a senha.
 
 Se o dono já tiver conta (por exemplo, tem dois negócios), o convite pede só a senha e liga o negócio novo à conta.
@@ -53,5 +79,5 @@ Se o dono já tiver conta (por exemplo, tem dois negócios), o convite pede só 
 
 ## O que ainda não está no painel
 
-Cadastro de serviços, preços, profissionais, horários de trabalho e aparência pelo próprio dono.
-Por enquanto, esses ajustes são feitos pelo admin (pelo Supabase ou pedindo ao Claude).
+Cores, fotos e logo (aparência), folgas e feriados, e quais serviços cada profissional faz
+(hoje todos fazem todos). A página de pedidos (loja e lanchonete) é a próxima etapa.

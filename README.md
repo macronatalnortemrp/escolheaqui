@@ -37,7 +37,7 @@ admin cria e suspende negócio; negócio suspenso sai do ar.
 | `/<slug>` | Página do negócio. Agendamento já funciona (ex.: `/studio-iris`); pedidos em construção |
 | `/entrar` | Login do admin e dos donos |
 | `/plataforma` | Painel do admin: negócios, situação e convites |
-| `/painel` | Painel do dono: agenda |
+| `/painel` | Painel do dono: agenda, serviços, equipe e horários, dados do negócio |
 | `/convite/<código>` | O dono cria a conta pelo convite |
 
 O passo a passo de acesso do admin e dos donos está em **ACESSO.md**.

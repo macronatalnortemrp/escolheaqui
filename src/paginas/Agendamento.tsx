@@ -109,6 +109,7 @@ export function Agendamento({ dados }: { dados: DadosAgenda }) {
         <section className="capa">
           <span className="capa-nome">{negocio.nome}</span>
           <h1 className="titulo capa-titulo">{negocio.aparencia.frase || 'Escolha seu horário'}</h1>
+          {negocio.aparencia.subtitulo && <p className="capa-sub">{negocio.aparencia.subtitulo}</p>}
           {negocio.endereco && <p className="capa-sub">{negocio.endereco}</p>}
         </section>
         <div className="conteudo">
