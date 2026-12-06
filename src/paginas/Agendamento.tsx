@@ -9,6 +9,7 @@ import { mensagemDeErro } from '../lib/supabase.ts';
 import { Escolha } from '../componentes/Escolha.tsx';
 import { BarraFlutuante } from '../componentes/BarraFlutuante.tsx';
 import { CartaoHorario } from '../componentes/Talao.tsx';
+import { Capa } from '../componentes/Capa.tsx';
 
 type Etapa = 'servicos' | 'horario' | 'dados' | 'reservado';
 
@@ -106,12 +107,7 @@ export function Agendamento({ dados }: { dados: DadosAgenda }) {
   if (etapa === 'servicos') {
     return (
       <div className="pagina">
-        <section className="capa">
-          <span className="capa-nome">{negocio.nome}</span>
-          <h1 className="titulo capa-titulo">{negocio.aparencia.frase || 'Escolha seu horário'}</h1>
-          {negocio.aparencia.subtitulo && <p className="capa-sub">{negocio.aparencia.subtitulo}</p>}
-          {negocio.endereco && <p className="capa-sub">{negocio.endereco}</p>}
-        </section>
+        <Capa nome={negocio.nome} aparencia={negocio.aparencia} endereco={negocio.endereco} tituloPadrao="Escolha seu horário" />
         <div className="conteudo">
           {atendeEmCasa && (
             <div className="alternar" role="group" aria-label="Onde">
@@ -128,6 +124,7 @@ export function Agendamento({ dados }: { dados: DadosAgenda }) {
               </button>
             ))}
           </div>
+          {profissionais.length === 1 && <p className="aviso-suave">Atendimento com {profissionais[0].nome}.</p>}
         </div>
         <BarraFlutuante
           rotulo={escolhidos.length ? `${minutos} min` : 'Escolha um serviço'}
@@ -145,8 +142,9 @@ export function Agendamento({ dados }: { dados: DadosAgenda }) {
       <div className="pagina">
         <div className="topo"><Voltar aoClicar={() => ir('servicos')} /><span className="resumo-chip">{selecionados.map((s) => s.nome).join(' + ')}, {minutos} min</span></div>
         <div className="conteudo">
-          <h1 className="titulo pagina-titulo">Com quem e quando?</h1>
+          <h1 className="titulo pagina-titulo">{profissionais.length > 1 ? 'Com quem e quando?' : 'Quando?'}</h1>
           {erro && <p className="erro" role="alert">{erro}</p>}
+          {profissionais.length === 1 && <p className="aviso-suave">Atendimento com {profissionais[0].nome}.</p>}
           {profissionais.length > 1 && (
             <div className="faixa" role="group" aria-label="Profissional">
               <Escolha selecionado={prof === null} aoEscolher={() => setProf(null)}>{qualquer}</Escolha>

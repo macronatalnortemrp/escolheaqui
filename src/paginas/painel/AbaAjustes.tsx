@@ -1,0 +1,40 @@
+// Ajustes: porta de entrada para Aparência, Mensagens e Meu negócio, mais plano e sair.
+import type { ReactNode } from 'react';
+import { sair } from '../../lib/sessao.ts';
+import type { PropsTela, Tela } from './tipos.ts';
+
+const ITENS: { tela: Tela; nome: string; descricao: string; icone: ReactNode }[] = [
+  { tela: 'aparencia', nome: 'Aparência', descricao: 'Logo, foto de fundo, fonte e frase de capa',
+    icone: <><rect x="3" y="3" width="18" height="18" rx="3" /><circle cx="9" cy="9" r="2" /><path d="M21 15l-5-5L5 21" /></> },
+  { tela: 'mensagens', nome: 'Mensagens', descricao: 'Confirmação e agradecimento no WhatsApp',
+    icone: <path d="M4 5h16v11H8l-4 4z" /> },
+  { tela: 'negocio', nome: 'Meu negócio', descricao: 'Nome, WhatsApp, endereço e link da página',
+    icone: <><path d="M4 10l8-6 8 6v10H4z" /><path d="M10 20v-6h4v6" /></> },
+];
+
+const PLANO = { teste: 'Teste grátis', ativo: 'Plano ativo', suspenso: 'Página suspensa' } as const;
+
+export function AbaAjustes({ negocio, irPara }: PropsTela) {
+  const vence = negocio.vence_em ? negocio.vence_em.split('-').reverse().slice(0, 2).join('/') : null;
+  return (
+    <>
+      <h1 className="titulo pp-titulo">Ajustes</h1>
+      <nav className="pp-lista-ajustes" aria-label="Ajustes">
+        {ITENS.map((i) => (
+          <button key={i.tela} type="button" className="pp-ajuste" onClick={() => irPara(i.tela)}>
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{i.icone}</svg>
+            <span className="pp-item-nome">{i.nome}<small>{i.descricao}</small></span>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
+          </button>
+        ))}
+      </nav>
+      <a className="botao secundario" href={`/${negocio.slug}`} target="_blank" rel="noopener">Ver minha página</a>
+      <section className="pp-cartao pp-plano">
+        <span className="aviso-suave">Seu plano</span>
+        <strong>{PLANO[negocio.status]}{vence ? ` até ${vence}` : ''}</strong>
+        <span className="aviso-suave">Para renovar ou tirar dúvidas, fale com o Escolhe Aqui.</span>
+      </section>
+      <button type="button" className="pp-link-botao pp-sair" onClick={sair}>Sair da conta</button>
+    </>
+  );
+}

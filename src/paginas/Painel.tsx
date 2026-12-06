@@ -1,32 +1,42 @@
-// /painel: painel do dono do negócio, com abas (agenda, dados do negócio, serviços, equipe e horários).
-// O admin abre o painel de qualquer negócio por /painel?negocio=<id> e faz tudo o que o dono faz,
+// /painel: painel do dono do negócio. Menu embaixo (Agenda, Serviços, Equipe, Ajustes);
+// Aparência, Mensagens e Meu negócio ficam dentro de Ajustes.
+// O admin abre o painel de qualquer negócio por /painel?negocio=<id>, faz tudo o que o dono faz
 // e ainda muda o link, a situação e o vencimento.
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { supabase } from '../lib/supabase.ts';
 import { sair, useSessao } from '../lib/sessao.ts';
-import { CAMPOS_NEGOCIO, type NegocioPainel } from './painel/tipos.ts';
+import { CAMPOS_NEGOCIO, DENTRO_DE_AJUSTES, type NegocioPainel, type Tela } from './painel/tipos.ts';
 import { AbaAgenda } from './painel/AbaAgenda.tsx';
 import { AbaNegocio } from './painel/AbaNegocio.tsx';
 import { AbaServicos } from './painel/AbaServicos.tsx';
 import { AbaEquipe } from './painel/AbaEquipe.tsx';
+import { AbaAjustes } from './painel/AbaAjustes.tsx';
+import { AbaAparencia } from './painel/AbaAparencia.tsx';
+import { AbaMensagens } from './painel/AbaMensagens.tsx';
 
-type Aba = 'agenda' | 'pedidos' | 'negocio' | 'servicos' | 'equipe';
+const ICONES: Record<string, ReactNode> = {
+  agenda: <><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M3 10h18M8 3v4M16 3v4" /></>,
+  pedidos: <><path d="M6 3h12l1 18H5z" /><path d="M9 7a3 3 0 0 0 6 0" /></>,
+  servicos: <path d="M4 6h16M4 12h16M4 18h10" />,
+  equipe: <><circle cx="12" cy="8" r="4" /><path d="M4 21c1-4 4-6 8-6s7 2 8 6" /></>,
+  ajustes: <><circle cx="12" cy="12" r="3" /><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1" /></>,
+};
 
-function abasDo(n: NegocioPainel): { id: Aba; nome: string }[] {
+function menuDo(n: NegocioPainel): { id: Tela; nome: string }[] {
   const agenda = n.modulos.includes('agendamento');
-  return [
-    ...(agenda ? [{ id: 'agenda' as Aba, nome: 'Agenda' }] : [{ id: 'pedidos' as Aba, nome: 'Pedidos' }]),
-    ...(agenda ? [{ id: 'servicos' as Aba, nome: 'Serviços' }, { id: 'equipe' as Aba, nome: 'Equipe e horários' }] : []),
-    { id: 'negocio', nome: 'Meu negócio' },
-  ];
+  return agenda
+    ? [{ id: 'agenda', nome: 'Agenda' }, { id: 'servicos', nome: 'Serviços' }, { id: 'equipe', nome: 'Equipe' }, { id: 'ajustes', nome: 'Ajustes' }]
+    : [{ id: 'pedidos', nome: 'Pedidos' }, { id: 'ajustes', nome: 'Ajustes' }];
 }
+
+const TITULO_SUB: Partial<Record<Tela, string>> = { aparencia: 'Aparência', mensagens: 'Mensagens', negocio: 'Meu negócio' };
 
 export function Painel() {
   const sessao = useSessao();
   const [negocio, setNegocio] = useState<NegocioPainel | null>(null);
   const [semNegocio, setSemNegocio] = useState(false);
   const [comoAdmin, setComoAdmin] = useState(false);
-  const [aba, setAba] = useState<Aba | null>(() => new URLSearchParams(window.location.search).get('aba') as Aba | null);
+  const [tela, setTela] = useState<Tela | null>(() => new URLSearchParams(window.location.search).get('aba') as Tela | null);
 
   // Qual negócio abrir: o do dono logado, ou o escolhido pelo admin
   useEffect(() => {
@@ -66,18 +76,22 @@ export function Painel() {
     );
   }
 
-  const abas = abasDo(negocio);
-  const atual = abas.find((a) => a.id === aba)?.id ?? abas[0].id;
-  const irPara = (id: Aba) => {
-    setAba(id);
+  const menu = menuDo(negocio);
+  const valida = (t: Tela | null) => t && (menu.some((m) => m.id === t) || DENTRO_DE_AJUSTES.includes(t));
+  const atual: Tela = valida(tela) ? tela! : menu[0].id;
+  const realcado = DENTRO_DE_AJUSTES.includes(atual) ? 'ajustes' : atual;
+  const irPara = (t: Tela) => {
+    setTela(t);
     const url = new URL(window.location.href);
-    url.searchParams.set('aba', id);
+    url.searchParams.set('aba', t);
     window.history.replaceState(null, '', url);
     window.scrollTo(0, 0);
   };
+  const props = { negocio, ehAdmin: comoAdmin || sessao.ehAdmin, aoSalvar: setNegocio, irPara };
+  const sub = TITULO_SUB[atual];
 
   return (
-    <div className="pp">
+    <div className="pp pp-com-menu">
       {comoAdmin && (
         <div className="pp-faixa-admin" role="note">
           <span>Você está no painel de <strong>{negocio.nome}</strong> como administrador. O que salvar aqui muda o negócio do cliente.</span>
@@ -85,28 +99,37 @@ export function Painel() {
         </div>
       )}
       <header className="pp-topo">
-        <span className="pp-marca">{negocio.nome}</span>
-        <nav className="pp-acoes">
-          {sessao.ehAdmin && !comoAdmin && <a className="pp-acao" href="/plataforma">Plataforma</a>}
-          <a className="pp-acao" href={`/${negocio.slug}`} target="_blank" rel="noopener">Minha página</a>
-          <button type="button" className="pp-acao" onClick={sair}>Sair</button>
-        </nav>
-        <nav className="pp-abas" aria-label="Seções do painel">
-          {abas.map((a) => (
-            <button key={a.id} type="button" className="pp-aba" aria-current={atual === a.id ? 'page' : undefined} onClick={() => irPara(a.id)}>
-              {a.nome}
+        {sub ? (
+          <span className="pp-voltar-titulo">
+            <button type="button" className="pp-voltar" aria-label="Voltar para Ajustes" onClick={() => irPara('ajustes')}>
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
             </button>
-          ))}
-        </nav>
+            <span>{sub}</span>
+          </span>
+        ) : (
+          <span className="pp-marca">{negocio.nome}</span>
+        )}
+        <a className="pp-acao" href={`/${negocio.slug}`} target="_blank" rel="noopener">Minha página</a>
       </header>
+      <nav className="pp-menu" aria-label="Menu do painel">
+        {menu.map((m) => (
+          <button key={m.id} type="button" className="pp-menu-item" aria-current={realcado === m.id ? 'page' : undefined} onClick={() => irPara(m.id)}>
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{ICONES[m.id]}</svg>
+            {m.nome}
+          </button>
+        ))}
+      </nav>
       <main className="pp-conteudo">
-        {atual === 'agenda' && <AbaAgenda negocio={negocio} />}
+        {atual === 'agenda' && <AbaAgenda {...props} />}
         {atual === 'pedidos' && (
-          <section className="pp-cartao"><h1 className="titulo pp-titulo">Pedidos</h1><p className="aviso-suave">A tela de pedidos chega na próxima etapa. Enquanto isso, ajuste os dados em Meu negócio.</p></section>
+          <section className="pp-cartao"><h1 className="titulo pp-titulo">Pedidos</h1><p className="aviso-suave">A tela de pedidos chega na próxima etapa. Enquanto isso, ajuste os dados em Ajustes.</p></section>
         )}
         {atual === 'servicos' && <AbaServicos negocio={negocio} />}
         {atual === 'equipe' && <AbaEquipe negocio={negocio} />}
-        {atual === 'negocio' && <AbaNegocio key={negocio.id} negocio={negocio} ehAdmin={comoAdmin || sessao.ehAdmin} aoSalvar={setNegocio} />}
+        {atual === 'ajustes' && <AbaAjustes {...props} />}
+        {atual === 'aparencia' && <AbaAparencia key={negocio.id} {...props} />}
+        {atual === 'mensagens' && <AbaMensagens key={negocio.id} {...props} />}
+        {atual === 'negocio' && <AbaNegocio key={negocio.id} {...props} />}
       </main>
     </div>
   );

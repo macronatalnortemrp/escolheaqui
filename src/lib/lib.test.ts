@@ -125,3 +125,27 @@ test('dia de expediente', () => {
   assert.equal(problemaNoDia({ ...base, trabalha: false, fim: '' }), null);
   assert.match(erroAmigavel('CAMPO_SO_ADMIN'), /administrador/);
 });
+
+import { preencherMensagem, textoDaMensagem, MODELOS } from './mensagens.ts';
+import { FONTES, urlFontes, acharFonte } from './fontes.ts';
+
+test('mensagem personalizada', () => {
+  const dados = { cliente: 'Fernanda', dia: 'sábado, 12/12', hora: '14:30', servicos: 'Mão e pé', profissional: 'Íris', valor: 'R$ 50,00', endereco: 'Rua das Palmeiras, 45', negocio: 'Studio Íris' };
+  assert.equal(preencherMensagem('Oi, {cliente}! {dia} às {hora} com {profissional}.', dados), 'Oi, Fernanda! sábado, 12/12 às 14:30 com Íris.');
+  const sem = preencherMensagem(MODELOS.confirmacao, { ...dados, endereco: '' });
+  assert.ok(!sem.includes('{'));
+  assert.ok(!sem.includes('\n\n\n'));
+  assert.ok(!/\n\n.*\n\nSe/.test(sem));
+  assert.equal(preencherMensagem('Linha\n{endereco}\nFim', { endereco: '' }), 'Linha\nFim');
+  assert.equal(preencherMensagem('Valeu {cliente} {outra}', { cliente: 'Ana' }), 'Valeu Ana {outra}');
+  assert.equal(preencherMensagem('Com {profissional}, ok', { profissional: '' }), 'Com, ok');
+  assert.equal(textoDaMensagem('confirmacao', { confirmacao: '   ' }), MODELOS.confirmacao);
+  assert.equal(textoDaMensagem('agradecimento', { agradecimento: 'Valeu!' }), 'Valeu!');
+});
+
+test('fontes', () => {
+  assert.equal(new Set(FONTES.map((f) => f.id)).size, FONTES.length);
+  assert.equal(FONTES.filter((f) => f.grupo === 'Manuscritas').length, 5);
+  assert.equal(FONTES.filter((f) => f.grupo === 'Vintage').length, 4);
+  assert.match(urlFontes([acharFonte('rye')!, acharFonte('great-vibes')!]), /family=Rye&family=Great\+Vibes&display=swap$/);
+});

@@ -2,6 +2,7 @@
 // e grava apenas pelas funções criar_agendamento / criar_pedido.
 import { supabase } from './supabase.ts';
 import type { AgendamentoCriado } from './whatsapp.ts';
+import type { Aparencia } from './aparencia.ts';
 
 export interface Negocio {
   id: string;
@@ -10,7 +11,7 @@ export interface Negocio {
   tema: string;
   modulos: string[];
   recursos: Record<string, unknown>;
-  aparencia: { frase?: string; subtitulo?: string; cor?: string };
+  aparencia: Aparencia;
   whatsapp: string;
   endereco: string | null;
   fuso: string;

@@ -4,7 +4,7 @@ import { supabase } from '../lib/supabase.ts';
 import { sair, useSessao } from '../lib/sessao.ts';
 import { linkWhatsApp } from '../lib/whatsapp.ts';
 import { paraSlug, telefoneBonito } from '../lib/formatar.ts';
-import { erroAmigavel } from '../lib/painel.ts';
+import { erroAmigavel, whatsappParaSalvar } from '../lib/painel.ts';
 
 interface LinhaNegocio {
   id: string;
@@ -52,6 +52,40 @@ function CartaoConvite({ convite, aoFechar }: { convite: ConviteGerado; aoFechar
       </div>
       <button type="button" className="pp-link-botao" onClick={aoFechar}>Fechar</button>
     </section>
+  );
+}
+
+// Seu WhatsApp de suporte: é para onde vai o botão "Pedir troca do link" no painel dos donos.
+function Suporte() {
+  const [whats, setWhats] = useState('');
+  const [estado, setEstado] = useState<'' | 'salvo' | 'erro' | 'invalido'>('');
+  useEffect(() => {
+    void supabase.from('plataforma_config').select('whatsapp_suporte').maybeSingle().then(({ data }) => {
+      const w = (data as { whatsapp_suporte: string | null } | null)?.whatsapp_suporte;
+      if (w) setWhats(telefoneBonito(w));
+    });
+  }, []);
+  async function salvar(e: FormEvent) {
+    e.preventDefault();
+    const numero = whatsappParaSalvar(whats);
+    if (!numero) return setEstado('invalido');
+    const { error } = await supabase.from('plataforma_config').update({ whatsapp_suporte: numero }).eq('id', true);
+    setEstado(error ? 'erro' : 'salvo');
+  }
+  return (
+    <form className="pp-cartao" onSubmit={salvar}>
+      <h2 className="pp-subtitulo">Seu WhatsApp de suporte</h2>
+      <p className="aviso-suave">Os donos usam este número para pedir troca de link e tirar dúvidas.</p>
+      <div className="pp-linha-form">
+        <label className="campo">WhatsApp
+          <input value={whats} onChange={(e) => { setWhats(e.target.value); setEstado(''); }} inputMode="tel" placeholder="84 99999-0000" required />
+        </label>
+        <button type="submit" className="botao secundario">Salvar</button>
+      </div>
+      {estado === 'salvo' && <p className="pp-ok" role="status">Número salvo.</p>}
+      {estado === 'invalido' && <p className="erro" role="alert">WhatsApp inválido. Use DDD + número, ex.: 84 99999-0000.</p>}
+      {estado === 'erro' && <p className="erro" role="alert">Não foi possível salvar. Tente de novo.</p>}
+    </form>
   );
 }
 
@@ -186,6 +220,8 @@ export function Plataforma() {
             ))}
           </ul>
         </section>
+
+        <Suporte />
       </main>
     </div>
   );

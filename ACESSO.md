@@ -10,13 +10,14 @@ Endereço atual: **https://escolheaqui.pages.dev** (quando houver domínio próp
    - vê todos os negócios, com link, segmento, WhatsApp e vencimento;
    - muda a situação de cada um: **Teste grátis**, **Ativo** ou **Suspenso** (suspenso tira a página do ar sem apagar nada);
    - abre a página pública (**Ver página**) ou **Entrar como dono** (veja abaixo);
-   - gera um **Novo convite** quando o dono perdeu o link ou ele venceu.
+   - gera um **Novo convite** quando o dono perdeu o link ou ele venceu;
+   - define **Seu WhatsApp de suporte**, para onde vai o botão "Pedir troca do link" dos donos.
 
 ### Entrar como dono
 
 Em **/plataforma**, toque em **Entrar como dono** no negócio do cliente. Abre o painel dele, com uma faixa azul
 no topo lembrando que você está mexendo no negócio de outra pessoa. Ali você faz tudo o que o dono faz
-(agenda, serviços, equipe e horários, dados do negócio) e, na aba **Meu negócio**, aparece um quadro
+(agenda, serviços, equipe e horários, dados do negócio) e, em **Ajustes > Meu negócio**, aparece um quadro
 **Só o administrador vê** com três campos a mais:
 
 - **Link da página**: troca o endereço (ex.: `/studio-iris` para `/studio-iris-natal`). O link antigo para de
@@ -45,23 +46,30 @@ O link do convite vale **7 dias** e só pode ser usado **uma vez**.
 1. Recebe o link no WhatsApp e toca nele (`escolheaqui.pages.dev/convite/...`).
 2. Preenche nome, e-mail e uma senha de pelo menos 8 caracteres e toca em **Criar meu acesso**.
    Não precisa confirmar e-mail: a conta já nasce confirmada.
-3. Cai direto no **painel** (`/painel`). As abas ficam logo abaixo do nome do negócio.
+3. Cai direto no **painel** (`/painel`). O menu fica embaixo no celular (em cima no computador):
+   **Agenda**, **Serviços**, **Equipe** e **Ajustes**.
 
 **Agenda**
+   - no topo, a lista **Deixe sua página pronta** mostra o que falta configurar (some quando tudo está feito);
    - os horários aparecem por dia; os que esperam confirmação ficam com borda tracejada;
    - **Confirmar** marca o horário como confirmado;
-   - **Avisar no WhatsApp** abre a conversa com o cliente com a mensagem pronta;
-   - **Cancelar** (pede confirmação) libera o horário para outra pessoa;
-   - **Marcar como atendido** aparece depois que o horário passou.
+   - **Avisar no WhatsApp** abre a conversa com o cliente com a mensagem de confirmação pronta; depois do
+     horário o botão vira **Agradecer no WhatsApp**, com a mensagem de agradecimento;
+   - **Cancelar** (pede confirmação) libera o horário; **Marcar como atendido** aparece depois que o horário passou.
 
-**Serviços**: editar nome, descrição, preço e duração; criar serviço novo; ligar ou desligar
-(desligado some da página, mas continua nos agendamentos antigos).
+**Serviços**: editar nome, descrição, preço e duração; criar serviço novo; ligar ou desligar.
 
-**Equipe e horários**: adicionar profissional; marcar os dias de trabalho de cada um, com início, fim e uma
-pausa opcional (almoço); o botão **Usar o horário de segunda nos outros dias marcados** poupa digitação;
-tirar alguém da agenda sem apagar (férias, saiu da equipe). O cliente só consegue reservar dentro desses horários.
+**Equipe e horários**: profissionais e seus dias e horários de trabalho, com pausa opcional.
+Quando só uma pessoa atende, o cliente não precisa escolher e o nome dela entra sozinho nos horários e nas mensagens.
 
-**Meu negócio**: nome, WhatsApp que recebe os pedidos, endereço, frase de capa e o texto abaixo dela.
+**Ajustes**
+   - **Aparência**: logo, foto de fundo (com controle para escurecer a foto e o texto aparecer), fonte do título
+     (15 opções: elegantes, manuscritas, vintage e modernas), frase de capa e texto abaixo dela. A prévia mostra
+     como fica antes de salvar. As fotos são reduzidas no próprio celular antes de enviar.
+   - **Mensagens**: o texto de confirmação e o de agradecimento. Os botões colocam no texto o nome do cliente,
+     dia, hora, serviços, quem atende, valor, endereço e nome do negócio. **Voltar ao texto padrão** desfaz.
+   - **Meu negócio**: nome, WhatsApp e endereço. O **link da página** o dono só vê e copia; o botão
+     **Pedir troca do link** abre o seu WhatsApp de suporte com o pedido escrito.
 
 4. Nas próximas vezes, entra por **escolheaqui.pages.dev/entrar** com o e-mail e a senha.
 
@@ -79,5 +87,5 @@ Se o dono já tiver conta (por exemplo, tem dois negócios), o convite pede só 
 
 ## O que ainda não está no painel
 
-Cores, fotos e logo (aparência), folgas e feriados, e quais serviços cada profissional faz
-(hoje todos fazem todos). A página de pedidos (loja e lanchonete) é a próxima etapa.
+Folgas e feriados, e quais serviços cada profissional faz (hoje todos fazem todos).
+A página de pedidos (loja e lanchonete) é a próxima etapa.

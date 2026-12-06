@@ -12,6 +12,17 @@ body { margin: 0; }
 .capa-nome { font-family: var(--fonte-titulo); font-size: 22px; }
 .capa-titulo { font-size: clamp(44px, 14vw, 72px); }
 [data-tema='beleza'] .capa-titulo { font-size: clamp(36px, 11vw, 50px); }
+.capa { position: relative; isolation: isolate; background-size: cover; background-position: center; overflow: hidden; }
+.capa-textos { display: flex; flex-direction: column; gap: 6px; }
+.capa .capa-titulo { font-size: calc(var(--tamanho-capa, clamp(44px, 14vw, 72px)) * var(--escala, 1)); overflow-wrap: anywhere; }
+[data-tema='beleza'] .capa { --tamanho-capa: clamp(36px, 11vw, 50px); }
+.capa.com-foto { color: #FFFFFF; min-height: 360px; }
+.capa.com-foto::before { content: ''; position: absolute; inset: 0; z-index: -1; background: #120A0E; opacity: var(--escurecer, .45); }
+.capa.com-foto .capa-sub { opacity: .92; }
+.capa-logo { width: 72px; height: 72px; border-radius: 50%; object-fit: cover; background: #FFFFFF; box-shadow: 0 0 0 3px rgba(255,255,255,.7); }
+.capa-nome-pequeno { font-size: 13px; font-weight: 600; letter-spacing: .02em; }
+.capa.previa { margin: 0; min-height: 280px; border-radius: 18px; }
+.capa.previa .capa-titulo { --tamanho-capa: 40px; }
 .capa-sub { margin: 0; font-size: 14px; opacity: .8; }
 
 .secao-titulo { font-size: 30px; }

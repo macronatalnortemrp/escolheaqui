@@ -184,6 +184,16 @@ select testes.espera_erro($$update negocios set status = 'ativo' where slug = 's
 update negocios set nome = 'Invadido' where slug = 'chapa-quente';
 select testes.confere((select count(*) from negocios where nome = 'Invadido') = 0, 'dono não altera negócio de outro');
 update agendamentos set status = 'confirmado' where cliente_nome = 'Juliana';
+select testes.espera_erro($$update negocios set slug = 'studio-iris-natal' where slug = 'studio-iris'$$, 'CAMPO_SO_ADMIN');
+update negocios set mensagens = '{"confirmacao": "Oi {cliente}"}' where slug = 'studio-iris';
+select testes.confere((select mensagens->>'confirmacao' from negocios where slug = 'studio-iris') = 'Oi {cliente}', 'dono personaliza a mensagem');
+insert into storage.objects (bucket_id, name) values ('midia', (select valor from testes.ids where chave = 'mani') || '/logo-1.webp');
+select testes.confere(true, 'dono envia imagem para a pasta do negócio dele');
+select testes.espera_erro($$insert into storage.objects (bucket_id, name) values ('midia', (select id::text from negocios where slug = 'chapa-quente') || '/logo.webp')$$, 'row-level security');
+select testes.espera_erro($$insert into storage.objects (bucket_id, name) values ('midia', 'qualquer/logo.webp')$$, 'row-level security');
+select testes.confere((select count(*) from plataforma_config) = 1, 'dono lê o WhatsApp de suporte');
+update plataforma_config set whatsapp_suporte = '5584900000000';
+select testes.confere((select whatsapp_suporte from plataforma_config) is null, 'dono não muda o WhatsApp de suporte');
 select testes.confere((select status from agendamentos where cliente_nome = 'Juliana') = 'confirmado', 'dono confirma agendamento');
 
 -- ---------------------------------------------------------------- outra pessoa logada
@@ -195,6 +205,10 @@ select testes.espera_erro($$select criar_negocio('X', 'xyz-abc', '84999990000', 
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000a', false);
 select testes.confere((select criar_negocio('Açaí do Porto', 'acai-do-porto', '84955554444', 'comida')->>'convite') is not null,
   'admin cria negócio e recebe o convite');
+update negocios set slug = 'studio-iris-natal' where slug = 'studio-iris';
+select testes.confere((select count(*) from negocios where slug = 'studio-iris-natal') = 1, 'admin troca o link do negócio');
+update plataforma_config set whatsapp_suporte = '5584900000000';
+select testes.confere((select whatsapp_suporte from plataforma_config) = '5584900000000', 'admin define o WhatsApp de suporte');
 update negocios set status = 'suspenso' where slug = 'acai-do-porto';
 select testes.confere((select status from negocios where slug = 'acai-do-porto') = 'suspenso', 'admin suspende negócio');
 

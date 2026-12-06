@@ -183,12 +183,18 @@ export function AbaEquipe({ negocio }: { negocio: NegocioPainel }) {
     void carregar();
   }
 
+  const ativos = (equipe ?? []).filter((p) => p.ativo);
+  const unica = ativos.length === 1 ? ativos[0] : null;
+
   return (
     <>
       <h1 className="titulo pp-titulo">Equipe e horários</h1>
       <p className="aviso-suave">Marque os dias de trabalho de cada pessoa. O cliente só consegue reservar dentro desses horários.</p>
       {erro && <p className="erro" role="alert">{erro}</p>}
       {equipe === null && <p className="aviso-suave">Carregando…</p>}
+      {unica && (
+        <p className="pp-nota-ok">Só {unica.nome} atende. O cliente não precisa escolher, e o nome entra sozinho nos horários e nas mensagens.</p>
+      )}
       {equipe?.map((p) => (
         // A chave muda a cada recarga para o formulário recomeçar com o que está salvo no banco.
         <CartaoProfissional key={`${p.id}-${versao}`} negocio={negocio} p={p}
