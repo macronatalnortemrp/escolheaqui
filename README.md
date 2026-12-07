@@ -23,16 +23,17 @@ escolheaqui/
 ├── public/_redirects          faz todo endereço abrir o site (SPA)
 ├── scripts/testar-banco.sh    testes do banco num Postgres local
 ├── src/
-│   ├── App.tsx                rotas: /, /demo, /entrar, /plataforma, /painel, /convite/<token>, /<slug>
+│   ├── App.tsx                rotas: /, /demo, /entrar, /plataforma, /painel, /convite/<token>, /nova-senha, /<slug>
 │   ├── lib/                   lógica (mensagens, Pix, cores, fontes, faturamento...) e testes
 │   ├── componentes/           peças reutilizáveis (Capa, seletor de fonte, gráfico...)
 │   ├── temas/                 cores e fontes dos 4 segmentos
 │   └── paginas/               página pública, login, convite, plataforma do admin e painel do dono
 │       └── painel/            abas do painel (Agenda, Pedidos, Produtos, Faturamento, Ajustes...)
 └── supabase/
-    ├── migrations/            0001 a 0009, aplicadas em ordem
+    ├── migrations/            0001 a 0011, aplicadas em ordem
     ├── seed.sql               moldes dos 4 segmentos
     ├── functions/convite/     cria a conta do dono pelo convite
+    ├── functions/senha/       link de senha nova gerado pelo admin
     └── testes/                testes do banco (só local)
 ```
 
@@ -53,7 +54,7 @@ escolheaqui/
 - Site: Cloudflare Pages em **escolheaqui.pages.dev**, publica sozinho a cada push na `main`.
   Variáveis: `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY` (chave *publishable*; quem protege os dados é a RLS).
 - Banco: Supabase, projeto `escolheaqui` (São Paulo), URL `https://polmtlpqorexjvwicxxf.supabase.co`.
-  Migrações 0001 a 0009 e seed aplicados; Edge Function `convite` publicada; bucket de imagens `midia`.
+  Migrações 0001 a 0009 e seed aplicados (0010 e 0011 a aplicar); Edge Function `convite` publicada (`senha` a publicar); bucket de imagens `midia`.
 
 ## Como rodar
 
@@ -70,7 +71,7 @@ npm run build                # o mesmo build que a Cloudflare roda
 
 ## Montar o banco num projeto Supabase novo
 
-1. No **SQL Editor**, rode `supabase/migrations/0001` a `0009`, nesta ordem, e depois `supabase/seed.sql`.
+1. No **SQL Editor**, rode `supabase/migrations/0001` a `0011`, nesta ordem, e depois `supabase/seed.sql`.
    **Não** rode nada de `supabase/testes/` no Supabase: essa pasta só imita o Supabase para testes locais.
 2. Publique a Edge Function `supabase/functions/convite`.
 3. Crie a sua conta em **Authentication > Users**, copie o seu id e torne-se admin:

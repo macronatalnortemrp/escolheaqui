@@ -2,9 +2,12 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { supabase } from '../../lib/supabase.ts';
 import { erroAmigavel, problemaNoDia, type DiaExpediente } from '../../lib/painel.ts';
+import { ligacoesParaSalvar, type Ligacao } from '../../lib/equipe.ts';
+import { FolgasEFeriados } from './FolgasEFeriados.tsx';
 import type { NegocioPainel } from './tipos.ts';
 
 interface Profissional { id: string; nome: string; ativo: boolean; ordem: number }
+interface Servico { id: string; nome: string }
 interface LinhaExpediente {
   profissional_id: string;
   dia_semana: number;
@@ -38,9 +41,12 @@ function paraSemana(linhas: LinhaExpediente[]): Record<number, DiaExpediente> {
   return semana;
 }
 
-function CartaoProfissional({ negocio, p, linhas }: {
-  negocio: NegocioPainel; p: Profissional; linhas: LinhaExpediente[];
+function CartaoProfissional({ negocio, p, linhas, servicos, ligacoes }: {
+  negocio: NegocioPainel; p: Profissional; linhas: LinhaExpediente[]; servicos: Servico[]; ligacoes: string[];
 }) {
+  // Sem nenhuma ligação salva, a pessoa faz todos os serviços
+  const [faz, setFaz] = useState<string[]>(() => (ligacoes.length ? ligacoes : servicos.map((x) => x.id)));
+  const alternarServico = (id: string) => { setSalvo(false); setFaz((f) => (f.includes(id) ? f.filter((x) => x !== id) : [...f, id])); };
   const [nome, setNome] = useState(p.nome);
   const [semana, setSemana] = useState(() => paraSemana(linhas));
   const [erro, setErro] = useState('');
@@ -71,6 +77,7 @@ function CartaoProfissional({ negocio, p, linhas }: {
       const problema = problemaNoDia(semana[d.n]);
       if (problema) return setErro(`${d.nome}: ${problema}.`);
     }
+    if (servicos.length && !faz.some((id) => servicos.some((x) => x.id === id))) return setErro('Marque pelo menos um serviço que essa pessoa faz.');
     setSalvando(true);
     const novas = DIAS.filter((d) => semana[d.n].trabalha).map((d) => {
       const x = semana[d.n];
@@ -83,9 +90,13 @@ function CartaoProfissional({ negocio, p, linhas }: {
     const r1 = nome.trim() !== p.nome ? await supabase.from('profissionais').update({ nome: nome.trim() }).eq('id', p.id) : { error: null };
     const r2 = r1.error ? r1 : await supabase.from('expedientes').delete().eq('profissional_id', p.id);
     const r3 = r2.error || novas.length === 0 ? r2 : await supabase.from('expedientes').insert(novas);
+    const ligar = ligacoesParaSalvar(faz, servicos.map((x) => x.id));
+    const r4 = r3.error ? r3 : await supabase.from('profissional_servicos').delete().eq('profissional_id', p.id);
+    const r5 = r4.error || ligar.length === 0 ? r4
+      : await supabase.from('profissional_servicos').insert(ligar.map((item_id) => ({ profissional_id: p.id, item_id, negocio_id: negocio.id })));
     setSalvando(false);
     // Se falhar no meio, o formulário continua com a semana desejada: salvar de novo regrava tudo.
-    if (r3.error) return setErro(erroAmigavel(r3.error.message));
+    if (r5.error) return setErro(erroAmigavel(r5.error.message));
     setSalvo(true);
   }
 
@@ -141,6 +152,20 @@ function CartaoProfissional({ negocio, p, linhas }: {
           );
         })}
       </div>
+      {servicos.length > 1 && (
+        <fieldset className="pp-faz">
+          <legend>Serviços que {nome.trim() || 'essa pessoa'} faz</legend>
+          <div className="pp-faz-lista">
+            {servicos.map((x) => (
+              <label key={x.id} className="pp-faz-item">
+                <input type="checkbox" checked={faz.includes(x.id)} onChange={() => alternarServico(x.id)} />
+                <span>{x.nome}</span>
+              </label>
+            ))}
+          </div>
+          <small>{ligacoesParaSalvar(faz, servicos.map((x) => x.id)).length === 0 ? 'Faz todos, inclusive os serviços que você criar depois.' : 'Na página, quem não faz o serviço escolhido não aparece.'}</small>
+        </fieldset>
+      )}
       {semana[1].trabalha && diasTrabalho > 1 && (
         <button type="button" className="pp-link-botao pp-esquerda" onClick={repetirSegunda}>Usar o horário de segunda nos outros dias marcados</button>
       )}
@@ -154,16 +179,22 @@ function CartaoProfissional({ negocio, p, linhas }: {
 export function AbaEquipe({ negocio }: { negocio: NegocioPainel }) {
   const [equipe, setEquipe] = useState<Profissional[] | null>(null);
   const [expedientes, setExpedientes] = useState<LinhaExpediente[]>([]);
+  const [servicos, setServicos] = useState<Servico[]>([]);
+  const [ligacoes, setLigacoes] = useState<Ligacao[]>([]);
   const [versao, setVersao] = useState(0);
   const [novoNome, setNovoNome] = useState('');
   const [erro, setErro] = useState('');
 
   const carregar = useCallback(async () => {
-    const [p, e] = await Promise.all([
+    const [p, e, sv, lg] = await Promise.all([
       supabase.from('profissionais').select('id, nome, ativo, ordem').eq('negocio_id', negocio.id).order('ordem').order('nome'),
       supabase.from('expedientes').select('profissional_id, dia_semana, inicio, fim, intervalo_inicio, intervalo_fim').eq('negocio_id', negocio.id),
+      supabase.from('itens').select('id, nome').eq('negocio_id', negocio.id).eq('tipo', 'servico').eq('ativo', true).order('ordem').order('nome'),
+      supabase.from('profissional_servicos').select('profissional_id, item_id').eq('negocio_id', negocio.id),
     ]);
-    if (p.error || e.error) return setErro('Não foi possível carregar a equipe.');
+    if (p.error || e.error || sv.error || lg.error) return setErro('Não foi possível carregar a equipe.');
+    setServicos((sv.data ?? []) as Servico[]);
+    setLigacoes((lg.data ?? []) as Ligacao[]);
     setEquipe((p.data ?? []) as Profissional[]);
     setExpedientes((e.data ?? []) as LinhaExpediente[]);
     setVersao((v) => v + 1);
@@ -189,7 +220,7 @@ export function AbaEquipe({ negocio }: { negocio: NegocioPainel }) {
   return (
     <>
       <h1 className="titulo pp-titulo">Equipe e horários</h1>
-      <p className="aviso-suave">Marque os dias de trabalho de cada pessoa. O cliente só consegue reservar dentro desses horários.</p>
+      <p className="aviso-suave">Marque os dias de trabalho e os serviços de cada pessoa. O cliente só consegue reservar dentro desses horários. Para um dia de folga ou feriado, use Folgas e feriados, mais abaixo.</p>
       {erro && <p className="erro" role="alert">{erro}</p>}
       {equipe === null && <p className="aviso-suave">Carregando…</p>}
       {unica && (
@@ -198,8 +229,10 @@ export function AbaEquipe({ negocio }: { negocio: NegocioPainel }) {
       {equipe?.map((p) => (
         // A chave muda a cada recarga para o formulário recomeçar com o que está salvo no banco.
         <CartaoProfissional key={`${p.id}-${versao}`} negocio={negocio} p={p}
-          linhas={expedientes.filter((x) => x.profissional_id === p.id)} />
+          linhas={expedientes.filter((x) => x.profissional_id === p.id)} servicos={servicos}
+          ligacoes={ligacoes.filter((l) => l.profissional_id === p.id).map((l) => l.item_id)} />
       ))}
+      {equipe && equipe.length > 0 && <FolgasEFeriados negocio={negocio} equipe={equipe.filter((p) => p.ativo)} />}
       <form className="pp-cartao" onSubmit={adicionar}>
         <h2 className="pp-subtitulo">Adicionar profissional</h2>
         <label className="campo">Nome<input value={novoNome} onChange={(e) => setNovoNome(e.target.value)} placeholder="Ex.: Ana" required maxLength={40} /></label>

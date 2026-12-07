@@ -13,6 +13,7 @@ Endereço atual: **https://escolheaqui.pages.dev** (quando houver domínio próp
      e todos os dados ficam guardados. **Reativar** devolve tudo como estava;
    - abre a página pública (**Ver página**) ou **Entrar como dono** (veja abaixo);
    - gera um **Novo convite** quando o dono perdeu o link ou ele venceu;
+   - gera um link de **Senha nova** quando o dono esqueceu a senha (vale 1 hora, uso único; mande pelo WhatsApp);
    - define **Seu WhatsApp de suporte**, para onde vai o botão "Pedir troca do link" dos donos.
 
 ### Entrar como dono
@@ -65,6 +66,9 @@ O link do convite vale **7 dias** e só pode ser usado **uma vez**.
 **Serviços**: editar nome, descrição, preço e duração; criar serviço novo; ligar ou desligar.
 
 **Equipe e horários**: profissionais e seus dias e horários de trabalho, com pausa opcional.
+Em cada pessoa, marque os **serviços que ela faz** (todos marcados = faz todos, inclusive os novos); na página, quem não faz o
+serviço escolhido não aparece. Mais abaixo, **Folgas e feriados**: dia inteiro ou só algumas horas, de uma pessoa ou do
+negócio todo. A página para de oferecer esses horários; o que já estava marcado continua, e o painel avisa quantos são.
 Quando só uma pessoa atende, o cliente não precisa escolher e o nome dela entra sozinho nos horários e nas mensagens.
 
 **Faturamento**: Hoje, 7 dias, Este mês, Este ano ou um período escolhido.
@@ -132,7 +136,13 @@ formas de pagamento e a chave Pix. Com o nome e a cidade do Pix, o cliente receb
 (troco, se for dinheiro), nome e WhatsApp e toca em **Fazer pedido**. O pedido é gravado e aparece o botão
 **Enviar pedido no WhatsApp**, com tudo escrito. Nome, telefone e endereço ficam lembrados no aparelho do cliente.
 
-## O que ainda não está no painel
+**Faturamento**: os mesmos períodos da agenda. Todo pedido que não foi cancelado conta como venda, pelo total com a
+taxa de entrega, mesmo que o dono esqueça de marcar Entregue (esses aparecem em **Em andamento**). Mostra pedidos,
+ticket médio, itens vendidos, entregas e retiradas, clientes que voltaram, cancelados, o gráfico comparando com o
+período anterior, o que mais saiu, como pagaram, bairros que mais pedem, dias e horários de pico.
 
-Folgas e feriados, e quais serviços cada profissional faz (hoje todos fazem todos).
-Faturamento dos pedidos (a aba ainda mostra só agendamentos).
+## Esqueci minha senha
+
+Em **/entrar**, o dono toca em **Esqueci minha senha** e digita o e-mail: chega um link para criar a senha nova em
+**/nova-senha**. Se o e-mail não chegar, o botão **Falar com o suporte** abre o seu WhatsApp, e você manda o link pelo
+botão **Senha nova** em /plataforma.

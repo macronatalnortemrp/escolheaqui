@@ -16,7 +16,7 @@ Dois papéis: admin da plataforma (o dono do projeto) e dono do negócio (client
 ```
 docs/                        STATUS.md, ACESSO.md e imagens/ (material para clientes)
 public/_redirects            SPA: tudo cai no index.html
-src/App.tsx                  rotas por pathname: /, /demo, /entrar, /plataforma, /painel, /convite/<token>, /<slug>
+src/App.tsx                  rotas por pathname: /, /demo, /entrar, /plataforma, /painel, /convite/<token>, /nova-senha, /<slug>
 src/Demo.tsx                 vitrine dos componentes nos 4 temas
 src/lib/                     lógica pura e acesso ao banco (com testes em lib.test.ts)
 src/componentes/             peças da página pública e do painel
@@ -24,9 +24,10 @@ src/temas/temas.css          variáveis CSS dos 4 temas (data-tema)
 src/paginas/                 Agendamento e Loja (públicas), Entrar, Convite, Plataforma (admin), Painel (dono)
 src/paginas/painel/          abas do painel: Agenda, Serviços, Equipe (agendamento); Pedidos, Produtos/Cardápio, Entrega e pagamento (pedidos);
                              Faturamento, Ajustes, Aparência, Mensagens, Meu negócio
-supabase/migrations/         0001 a 0009, aplicadas em ordem
+supabase/migrations/         0001 a 0011, aplicadas em ordem
 supabase/seed.sql            segmentos e itens-modelo
 supabase/functions/convite/  cria a conta do dono a partir do convite
+supabase/functions/senha/    admin gera link de senha nova para o dono (mandado pelo WhatsApp)
 supabase/testes/             simulação mínima do Supabase + testes SQL
 scripts/testar-banco.sh      sobe Postgres local, aplica migrações e roda os testes
 ```
@@ -47,6 +48,10 @@ scripts/testar-banco.sh      sobe Postgres local, aplica migrações e roda os t
 - Cor do texto sobre botões escolhida automaticamente por contraste; o painel avisa antes de salvar cores ilegíveis.
 - Imagens reduzidas no aparelho (WebP) antes de subir ao Storage: página leve e Storage gratuito dura.
 - Faturamento: horário que passou conta sozinho como realizado, menos cancelado e `faltou`; avulsos somam; valor = `valor_cobrado_centavos` ou o preço.
+- Faturamento de pedidos (`faturamento_pedidos`): todo pedido não cancelado conta como venda pelo total com taxa, mesmo sem marcar entregue; os não concluídos aparecem em "Em andamento".
+- Serviços por profissional em `profissional_servicos`: sem nenhuma linha = faz todos (marcar todos no painel apaga as linhas). A página só mostra quem faz todos os serviços escolhidos.
+- Folgas e feriados em `bloqueios` (profissional nulo = negócio todo), criados pela RPC `criar_bloqueio` com datas no fuso do negócio; horários já marcados continuam e o painel avisa quantos são. `dias_fechados` marca o dia como fechado na página.
+- Senha esquecida: e-mail do Supabase (`resetPasswordForEmail`) leva a `/nova-senha`; sem SMTP próprio o e-mail não chega a qualquer endereço, então há o WhatsApp do suporte e o botão "Senha nova" do admin (função `senha`, link de 1 hora).
 - Gráficos em SVG próprio (sem dependência). Menu do painel embaixo no celular, em cima no computador.
 - Mensagens do dono ao cliente (confirmação e agradecimento) personalizáveis com variáveis `{cliente}`, `{dia}` etc.; vazio = texto padrão.
 - Pedidos: sacola guardada no aparelho (`localStorage`), preço final do banco; o pedido guarda o id da variação e cancelar devolve o estoque (pedido cancelado não volta).

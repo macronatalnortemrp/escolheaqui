@@ -304,3 +304,20 @@
 .pp-campo-curto input { width: 100%; box-sizing: border-box; }
 .pp-variacoes.sem-cor li { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr) 40px; }
 .pp-desativado { background: var(--fundo); }
+
+/* Equipe: serviços de cada profissional, folgas e feriados */
+.pp-faz { border: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.pp-faz legend { font-size: 14px; font-weight: 600; padding: 0; margin-bottom: 8px; }
+.pp-faz small { font-size: 13px; color: var(--suave); }
+.pp-faz-lista { display: flex; flex-wrap: wrap; gap: 8px; }
+.pp-faz-item { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 14px 0 10px; border: 1px solid var(--linha); border-radius: 20px; font-size: 14px; cursor: pointer; background: var(--superficie); }
+.pp-faz-item:has(input:checked) { border-color: var(--tinta); background: var(--fundo); font-weight: 600; }
+.pp-faz-item input { width: 18px; height: 18px; margin: 0; accent-color: var(--tinta); }
+.pp-folgas { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; border-top: 1px solid var(--linha); }
+.pp-folgas li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--linha); }
+.pp-folgas li > span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.pp-folgas strong { font-size: 15px; }
+.pp-folgas small { font-size: 13px; color: var(--suave); }
+.pp-folga-form { display: flex; flex-direction: column; gap: 12px; }
+.pp-folga-horas { align-self: flex-start; }
+.pp-esqueci-suporte { display: flex; flex-direction: column; gap: 8px; padding-top: 12px; border-top: 1px solid var(--linha); }

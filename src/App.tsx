@@ -10,6 +10,7 @@ import { Entrar } from './paginas/Entrar.tsx';
 import { Plataforma } from './paginas/Plataforma.tsx';
 import { Painel } from './paginas/Painel.tsx';
 import { Convite } from './paginas/Convite.tsx';
+import { NovaSenha } from './paginas/NovaSenha.tsx';
 
 function Aviso({ titulo, texto }: { titulo: string; texto: string }) {
   return (
@@ -52,6 +53,12 @@ export function App() {
   const caminho = window.location.pathname.replace(/\/+$/, '');
   const slug = caminho.split('/')[1] ?? '';
 
+  // Link de senha nova que caiu em outro endereço (ex.: a página inicial): leva para a tela certa
+  if (slug !== 'nova-senha' && /type=recovery/.test(window.location.hash)) {
+    window.location.replace(`/nova-senha${window.location.hash}`);
+    return null;
+  }
+  if (slug === 'nova-senha') return <NovaSenha />;
   if (!slug) return <Aviso titulo="Escolhe Aqui" texto="Pedidos e agendamentos que chegam direto no WhatsApp do seu negócio." />;
   if (slug === 'demo') return <Demo />;
   if (slug === 'entrar') return <Entrar />;

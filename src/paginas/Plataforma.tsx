@@ -59,6 +59,29 @@ function CartaoConvite({ convite, aoFechar }: { convite: ConviteGerado; aoFechar
   );
 }
 
+interface LinkSenha { negocio: string; whatsapp: string; email: string; link: string }
+
+// Dono que esqueceu a senha: o link abre a tela de senha nova. Vale por pouco tempo e só uma vez.
+function CartaoSenha({ dados, aoFechar }: { dados: LinkSenha; aoFechar: () => void }) {
+  const [copiado, setCopiado] = useState(false);
+  const texto = `Olá! Aqui está o link para criar uma senha nova no Escolhe Aqui (${dados.negocio}). Toque nele, escolha a senha e você já entra no painel:\n${dados.link}\n\nO link vale por 1 hora e só funciona uma vez. Seu e-mail de acesso é ${dados.email}.`;
+  const copiar = async () => {
+    try { await navigator.clipboard.writeText(dados.link); setCopiado(true); } catch { setCopiado(false); }
+  };
+  return (
+    <section className="pp-cartao pp-convite" aria-label="Link de senha nova">
+      <h2 className="pp-subtitulo">Senha nova para {dados.negocio}</h2>
+      <p className="aviso-suave">Mande este link para o dono ({dados.email}). Vale por 1 hora e só funciona uma vez.</p>
+      <code className="pp-link">{dados.link}</code>
+      <div className="pp-acoes">
+        <button type="button" className="botao secundario" onClick={copiar}>{copiado ? 'Link copiado' : 'Copiar link'}</button>
+        <a className="botao whatsapp" href={linkWhatsApp(dados.whatsapp, texto)} target="_blank" rel="noopener">Mandar no WhatsApp do dono</a>
+      </div>
+      <button type="button" className="pp-link-botao" onClick={aoFechar}>Fechar</button>
+    </section>
+  );
+}
+
 // Seu WhatsApp de suporte: é para onde vai o botão "Pedir troca do link" no painel dos donos.
 function Suporte() {
   const [whats, setWhats] = useState('');
@@ -107,6 +130,22 @@ export function Plataforma() {
   const [salvando, setSalvando] = useState(false);
   const [filtro, setFiltro] = useState<'em-uso' | 'desativados'>('em-uso');
   const [desativando, setDesativando] = useState<string | null>(null);
+  const [linkSenha, setLinkSenha] = useState<LinkSenha | null>(null);
+  const [gerandoSenha, setGerandoSenha] = useState<string | null>(null);
+
+  async function gerarLinkSenha(n: LinhaNegocio) {
+    setErro(''); setGerandoSenha(n.id);
+    const { data, error } = await supabase.functions.invoke('senha', {
+      body: { negocio_id: n.id, voltar_para: `${window.location.origin}/nova-senha` },
+    });
+    setGerandoSenha(null);
+    const r = data as { ok: boolean; erro?: string; email?: string; link?: string } | null;
+    if (error || !r?.ok || !r.link || !r.email) {
+      return setErro(r?.erro === 'SEM_DONO' ? `${n.nome} ainda não tem dono cadastrado. Mande um convite.` : 'Não foi possível gerar o link de senha nova. Tente de novo.');
+    }
+    setLinkSenha({ negocio: n.nome, whatsapp: n.whatsapp, email: r.email, link: r.link });
+    window.scrollTo(0, 0);
+  }
 
   const carregar = useCallback(async () => {
     const [n, s] = await Promise.all([
@@ -179,6 +218,7 @@ export function Plataforma() {
       </header>
       <main className="pp-conteudo">
         {convite && <CartaoConvite convite={convite} aoFechar={() => setConvite(null)} />}
+        {linkSenha && <CartaoSenha dados={linkSenha} aoFechar={() => setLinkSenha(null)} />}
 
         <form className="pp-cartao" onSubmit={criar}>
           <h2 className="pp-subtitulo">Novo negócio</h2>
@@ -245,6 +285,7 @@ export function Plataforma() {
                   <a className="pp-acao" href={`/${n.slug}`} target="_blank" rel="noopener">Ver página</a>
                   <a className="pp-acao" href={`/painel?negocio=${n.id}`}>Entrar como dono</a>
                   <button type="button" className="pp-acao" onClick={() => novoConvite(n)}>Novo convite</button>
+                  <button type="button" className="pp-acao" onClick={() => gerarLinkSenha(n)} disabled={gerandoSenha === n.id}>{gerandoSenha === n.id ? 'Gerando…' : 'Senha nova'}</button>
                   {desativando !== n.id && <button type="button" className="pp-link-botao" onClick={() => setDesativando(n.id)}>Desativar</button>}
                 </div>
                 {desativando === n.id && (

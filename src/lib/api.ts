@@ -1,5 +1,6 @@
 // Acesso ao banco pela página pública. Só lê o que as regras de segurança liberam
 // e grava apenas pelas funções criar_agendamento / criar_pedido.
+import type { Ligacao } from './equipe.ts';
 import { supabase } from './supabase.ts';
 import type { AgendamentoCriado, PedidoCriado } from './whatsapp.ts';
 import { lerEntrega, type ConfigEntrega, type GrupoProduto, type Produto, type Variacao } from './sacola.ts';
@@ -42,6 +43,7 @@ export interface DadosAgenda {
   servicos: Servico[];
   profissionais: Profissional[];
   diasAbertos: number[]; // 0 = domingo
+  ligacoes: Ligacao[];   // quais serviços cada profissional faz (sem linha = faz todos)
 }
 
 export interface Horario {
@@ -78,13 +80,14 @@ export async function carregarPagina(slug: string): Promise<DadosPagina | null> 
 }
 
 async function carregarAgenda(negocio: Negocio): Promise<DadosAgenda> {
-  const [servicos, profissionais, expedientes, identidade] = await Promise.all([
+  const [servicos, profissionais, expedientes, identidade, ligacoes] = await Promise.all([
     supabase.from('itens').select('id, nome, descricao, preco_centavos, duracao_min')
       .eq('negocio_id', negocio.id).eq('tipo', 'servico').eq('ativo', true).order('ordem'),
     supabase.from('profissionais').select('id, nome, foto_url')
       .eq('negocio_id', negocio.id).eq('ativo', true).order('ordem'),
     supabase.from('expedientes').select('dia_semana').eq('negocio_id', negocio.id),
     supabase.from('identidades').select(CAMPOS_IDENTIDADE).eq('negocio_id', negocio.id).maybeSingle(),
+    supabase.from('profissional_servicos').select('profissional_id, item_id').eq('negocio_id', negocio.id),
   ]);
   for (const r of [servicos, profissionais, expedientes]) if (r.error) throw r.error;
 
@@ -94,6 +97,7 @@ async function carregarAgenda(negocio: Negocio): Promise<DadosAgenda> {
     servicos: (servicos.data ?? []) as Servico[],
     profissionais: (profissionais.data ?? []) as Profissional[],
     diasAbertos: [...new Set((expedientes.data ?? []).map((e: { dia_semana: number }) => e.dia_semana))],
+    ligacoes: (ligacoes.data ?? []) as Ligacao[],
   };
 }
 
@@ -138,6 +142,12 @@ async function carregarLoja(negocio: Negocio): Promise<DadosLoja> {
     categorias: (categorias.data ?? []) as Categoria[],
     produtos,
   };
+}
+
+/** Dias em que ninguém atende por folga ou feriado. Se falhar, a página segue sem marcar nada como fechado. */
+export async function buscarDiasFechados(negocioId: string, de: string, ate: string): Promise<string[]> {
+  const { data, error } = await supabase.rpc('dias_fechados', { p_negocio: negocioId, p_de: de, p_ate: ate });
+  return error || !Array.isArray(data) ? [] : (data as string[]);
 }
 
 export async function buscarHorarios(negocioId: string, data: string, servicos: string[], profissional: string | null): Promise<Horario[]> {

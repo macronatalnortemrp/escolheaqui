@@ -1,7 +1,8 @@
 // Página pública de agendamento: escolheaqui.com.br/<slug> (barbearia, manicure, salão...)
 // Fluxo: serviços → profissional, dia e horário → seus dados → reservado (e envio no WhatsApp).
 import { useEffect, useMemo, useState } from 'react';
-import { buscarHorarios, reservar, type DadosAgenda, type Horario } from '../lib/api.ts';
+import { buscarDiasFechados, buscarHorarios, reservar, type DadosAgenda, type Horario } from '../lib/api.ts';
+import { profissionaisQueFazem } from '../lib/equipe.ts';
 import { proximosDias } from '../lib/datas.ts';
 import { brl, dataCurta, hora, soDigitos } from '../lib/formatar.ts';
 import { linkWhatsApp, mensagemAgendamento, type AgendamentoCriado } from '../lib/whatsapp.ts';
@@ -25,7 +26,7 @@ const Voltar = ({ aoClicar }: { aoClicar: () => void }) => (
 );
 
 export function Agendamento({ dados }: { dados: DadosAgenda }) {
-  const { negocio, servicos, profissionais, diasAbertos } = dados;
+  const { negocio, servicos, diasAbertos } = dados;
   const atendeEmCasa = negocio.recursos.domicilio === true;
   const taxaCasa = Number(negocio.recursos.taxa_domicilio_centavos ?? 0);
   const pedeCor = negocio.recursos.cor_esmalte === true;
@@ -36,6 +37,7 @@ export function Agendamento({ dados }: { dados: DadosAgenda }) {
   const [prof, setProf] = useState<string | null>(null); // null = qualquer um
   const dias = useMemo(() => proximosDias(negocio.fuso, 14), [negocio.fuso]);
   const [dia, setDia] = useState(() => dias.find((d) => diasAbertos.includes(d.semana))?.iso ?? dias[0].iso);
+  const [fechados, setFechados] = useState<string[]>([]);
   const [horarios, setHorarios] = useState<Horario[] | null>(null);
   const [escolhido, setEscolhido] = useState<Horario | null>(null);
   const [nome, setNome] = useState('');
@@ -52,6 +54,24 @@ export function Agendamento({ dados }: { dados: DadosAgenda }) {
   const taxa = local === 'domicilio' ? taxaCasa : 0;
   const total = selecionados.reduce((t, s) => t + s.preco_centavos, 0) + taxa;
   const qualquer = negocio.tema === 'beleza' ? 'Qualquer uma' : 'Qualquer um';
+  // Só aparece quem faz todos os serviços escolhidos
+  const profissionais = useMemo(() => profissionaisQueFazem(dados.profissionais, dados.ligacoes, escolhidos),
+    [dados.profissionais, dados.ligacoes, escolhidos]);
+  const ninguemFaz = escolhidos.length > 0 && profissionais.length === 0;
+  const aberto = (d: { iso: string; semana: number }) => diasAbertos.includes(d.semana) && !fechados.includes(d.iso);
+
+  useEffect(() => { if (prof && !profissionais.some((p) => p.id === prof)) setProf(null); }, [prof, profissionais]);
+
+  // Folgas e feriados do negócio todo: o dia aparece fechado
+  useEffect(() => {
+    let vale = true;
+    void buscarDiasFechados(negocio.id, dias[0].iso, dias[dias.length - 1].iso).then((f) => {
+      if (!vale) return;
+      setFechados(f);
+      setDia((atual) => (f.includes(atual) ? dias.find((d) => diasAbertos.includes(d.semana) && !f.includes(d.iso))?.iso ?? atual : atual));
+    });
+    return () => { vale = false; };
+  }, [negocio.id, dias, diasAbertos]);
 
   // Busca os horários livres no banco sempre que muda dia, profissional ou serviços
   useEffect(() => {
@@ -124,13 +144,14 @@ export function Agendamento({ dados }: { dados: DadosAgenda }) {
               </button>
             ))}
           </div>
-          {profissionais.length === 1 && <p className="aviso-suave">Atendimento com {profissionais[0].nome}.</p>}
+          {ninguemFaz && <p className="erro" role="alert">Ninguém da equipe faz todos esses serviços juntos. Agende um de cada vez.</p>}
+          {!ninguemFaz && profissionais.length === 1 && <p className="aviso-suave">Atendimento com {profissionais[0].nome}.</p>}
         </div>
         <BarraFlutuante
           rotulo={escolhidos.length ? `${minutos} min` : 'Escolha um serviço'}
           valor={brl(total)}
           acao="Escolher horário"
-          desabilitado={!escolhidos.length}
+          desabilitado={!escolhidos.length || ninguemFaz}
           aoClicar={() => ir('horario')}
         />
       </div>
@@ -155,7 +176,7 @@ export function Agendamento({ dados }: { dados: DadosAgenda }) {
           )}
           <div className="faixa" role="group" aria-label="Dia">
             {dias.map((d) => {
-              const fechado = !diasAbertos.includes(d.semana);
+              const fechado = !aberto(d);
               return (
                 <button key={d.iso} type="button" className="dia" aria-pressed={dia === d.iso} disabled={fechado}
                   aria-label={fechado ? `${d.rotulo} ${d.numero}, fechado` : undefined} onClick={() => setDia(d.iso)}>
