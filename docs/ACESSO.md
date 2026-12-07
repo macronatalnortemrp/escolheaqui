@@ -132,7 +132,11 @@ formas de pagamento e a chave Pix. Com o nome e a cidade do Pix, o cliente receb
 (troco, se for dinheiro), nome e WhatsApp e toca em **Fazer pedido**. O pedido é gravado e aparece o botão
 **Enviar pedido no WhatsApp**, com tudo escrito. Nome, telefone e endereço ficam lembrados no aparelho do cliente.
 
+**Faturamento**: os mesmos períodos da agenda. Todo pedido que não foi cancelado conta como venda, pelo total com a
+taxa de entrega, mesmo que o dono esqueça de marcar Entregue (esses aparecem em **Em andamento**). Mostra pedidos,
+ticket médio, itens vendidos, entregas e retiradas, clientes que voltaram, cancelados, o gráfico comparando com o
+período anterior, o que mais saiu, como pagaram, bairros que mais pedem, dias e horários de pico.
+
 ## O que ainda não está no painel
 
 Folgas e feriados, e quais serviços cada profissional faz (hoje todos fazem todos).
-Faturamento dos pedidos (a aba ainda mostra só agendamentos).

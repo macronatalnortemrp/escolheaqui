@@ -25,7 +25,7 @@
   - migração 0008: o pedido guarda a variação; cancelar devolve o estoque; retirada pode ser desligada.
 
 ## Pela metade
-- Faturamento de pedidos: a aba mostra um aviso nos negócios de pedidos.
+- Fase 2: faturamento de pedidos pronto no PR; a migração 0010 precisa ser aplicada no Supabase antes do merge.
 - As migrações 0008 (pedidos) e 0009 (desativar negócio) já estão aplicadas no Supabase.
 - Plataforma: botão Desativar e filtro Desativados (cliente que saiu, dados guardados, Reativar).
 
@@ -43,10 +43,9 @@
 - Restam agendamentos de teste antigos no banco real (já foi oferecido apagar; não foi feito).
 
 ## Próximos passos (prioridade)
-1. Testar a Fase 1 (pedidos) no site real.
-2. Fase 2: faturamento de pedidos.
-3. Fase 3: "esqueci minha senha", quais serviços cada profissional faz, folgas e feriados.
-4. Fase 4 (decisões): cobrança dos clientes, domínio próprio, upload de fonte paga.
+1. Testar a Fase 1 (pedidos) e a Fase 2 (faturamento de pedidos) no site real.
+2. Fase 3: "esqueci minha senha", quais serviços cada profissional faz, folgas e feriados.
+3. Fase 4 (decisões): cobrança dos clientes, domínio próprio, upload de fonte paga.
 
 ## Dúvidas em aberto
 - Como cobrar o cliente (plano, preço, renovação): o sistema só guarda situação e vencimento, sem cobrança.

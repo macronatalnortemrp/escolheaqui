@@ -24,9 +24,9 @@ interface Dados {
   profissionais: { nome: string; atendimentos: number; valor: number }[];
 }
 
-const ANTERIOR: Record<TipoPeriodo, string> = { hoje: 'ontem', semana: 'os 7 dias antes', mes: 'o mês passado', ano: 'o ano passado', periodo: 'o período anterior' };
+export const ANTERIOR: Record<TipoPeriodo, string> = { hoje: 'ontem', semana: 'os 7 dias antes', mes: 'o mês passado', ano: 'o ano passado', periodo: 'o período anterior' };
 
-function Barras({ itens }: { itens: { nome: string; valor: number; texto: string }[] }) {
+export function Barras({ itens }: { itens: { nome: string; valor: number; texto: string }[] }) {
   const max = Math.max(...itens.map((i) => i.valor), 1);
   return (
     <ul className="pp-barras">

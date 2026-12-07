@@ -184,6 +184,36 @@ select testes.espera_erro($$select criar_pedido('chapa-quente', jsonb_build_obje
 reset role;
 update negocios set entrega = entrega || '{"retirada": true}' where slug = 'chapa-quente';
 
+-- Faturamento dos pedidos: cancelado fica de fora; em andamento conta como venda e aparece à parte
+insert into pedidos (negocio_id, numero, cliente_nome, cliente_tel, itens, subtotal_centavos, taxa_centavos, total_centavos,
+                     pagamento, entrega, bairro, status, criado_em)
+select (select id from negocios where slug = 'chapa-quente'), num, cliente, tel,
+       jsonb_build_array(jsonb_build_object('nome', produto, 'quantidade', qtd, 'total_centavos', sub)),
+       sub, taxa, sub + taxa, pag, ent, bairro, st, now() - make_interval(days => d)
+from (values (901, 'João', '(84) 98888-7777', 'Suco', 2, 3000, 0, 'pix', 'retirada', null, 'concluido', 2),
+             (902, 'Ana', '84977776666', 'Suco', 1, 4000, 500, 'cartao', 'entrega', ' centro', 'concluido', 1),
+             (903, 'Bia', '84966665555', 'Suco', 1, 2000, 0, 'pix', 'retirada', null, 'cancelado', 1),
+             (904, 'Caio', '84955554444', 'Suco', 1, 1000, 0, 'pix', 'retirada', null, 'concluido', 10))
+     t(num, cliente, tel, produto, qtd, sub, taxa, pag, ent, bairro, st, d);
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000a', false);
+create temp table fatp as select faturamento_pedidos((select id from negocios where slug = 'chapa-quente'),
+  (now() at time zone 'America/Fortaleza')::date - 6, (now() at time zone 'America/Fortaleza')::date, 'dia') as f;
+select set_config('request.jwt.claim.sub', '', false);
+select testes.confere((select (f->'resumo'->>'faturado')::int from fatp) = 6900 + 3000 + 4500, 'pedidos: faturado soma os não cancelados');
+select testes.confere((select (f->'resumo'->>'pedidos')::int from fatp) = 3, 'pedidos: conta 3 vendas');
+select testes.confere((select (f->'resumo'->>'faturado_anterior')::int from fatp) = 1000, 'pedidos: compara com a semana anterior');
+select testes.confere((select (f->'resumo'->>'em_andamento')::int from fatp) = 1 and (select (f->'resumo'->>'em_andamento_centavos')::int from fatp) = 6900,
+  'pedidos: o que ainda não foi entregue aparece em andamento');
+select testes.confere((select (f->'resumo'->>'cancelados_centavos')::int from fatp) = 2000, 'pedidos: cancelado fica de fora');
+select testes.confere((select (f->'resumo'->>'taxas_centavos')::int from fatp) = 1000, 'pedidos: soma as taxas de entrega');
+select testes.confere((select (f->'resumo'->>'clientes_voltaram')::int from fatp) = 1, 'pedidos: cliente que voltou é reconhecido pelo telefone');
+select testes.confere((select f->'bairros'->0->>'nome' from fatp) = 'Centro' and (select (f->'bairros'->0->>'pedidos')::int from fatp) = 2,
+  'pedidos: bairro escrito de jeitos diferentes conta junto');
+select testes.confere((select f->'produtos'->0->>'nome' from fatp) = 'Suco' and (select (f->'produtos'->0->>'quantidade')::int from fatp) = 3,
+  'pedidos: produto mais vendido primeiro');
+select testes.confere((select (select sum((x->>'atual')::int) from jsonb_array_elements(f->'serie') x) from fatp) = 14400, 'pedidos: série soma o faturado');
+select testes.confere((select jsonb_array_length(f->'pagamentos') from fatp) = 3, 'pedidos: separa por forma de pagamento');
+
 -- A trava do banco funciona mesmo sem passar pela função
 select testes.espera_erro($$insert into agendamentos (negocio_id, numero, profissional_id, servicos, periodo, valor_centavos, cliente_nome, cliente_tel)
   values ((select valor::uuid from testes.ids where chave = 'mani'), 999, (select valor::uuid from testes.ids where chave = 'ana'), '[]',
@@ -258,6 +288,7 @@ select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000c1
 select testes.confere((select count(*) from agendamentos) = 0, 'outra pessoa logada não vê agendamentos');
 select testes.espera_erro($$select criar_negocio('X', 'xyz-abc', '84999990000', 'moda')$$, 'SO_ADMIN');
 select testes.espera_erro($$select faturamento((select valor::uuid from testes.ids where chave = 'mani'), current_date - 7, current_date)$$, 'SEM_PERMISSAO');
+select testes.espera_erro($$select faturamento_pedidos((select id from negocios where slug = 'chapa-quente'), current_date - 7, current_date)$$, 'SEM_PERMISSAO');
 select testes.confere((select count(*) from atendimentos_avulsos) = 0, 'outra pessoa não vê atendimentos avulsos');
 
 -- ---------------------------------------------------------------- admin da plataforma

@@ -16,7 +16,7 @@ function teto(v: number): number {
 
 const curto = (c: number) => (c >= 100000 ? `R$ ${Math.round(c / 100000)} mil` : `R$ ${Math.round(c / 100)}`);
 
-export function GraficoFaturamento({ pontos, comparar }: { pontos: Ponto[]; comparar: boolean }) {
+export function GraficoFaturamento({ pontos, comparar, unidade = ['atendimento', 'atendimentos'] }: { pontos: Ponto[]; comparar: boolean; unidade?: [string, string] }) {
   const [foco, setFoco] = useState<number | null>(null);
   // O desenho usa a largura real da tela, para os textos do eixo não encolherem no celular
   const caixa = useRef<HTMLElement | null>(null);
@@ -62,7 +62,7 @@ export function GraficoFaturamento({ pontos, comparar }: { pontos: Ponto[]; comp
       </svg>
       <figcaption>
         {escolhido
-          ? <><strong>{escolhido.rotulo}: {brl(escolhido.atual)}</strong> · {escolhido.atendimentos} atendimento{escolhido.atendimentos === 1 ? '' : 's'}{comparar ? ` · antes: ${brl(escolhido.anterior)}` : ''}</>
+          ? <><strong>{escolhido.rotulo}: {brl(escolhido.atual)}</strong> · {escolhido.atendimentos} {unidade[escolhido.atendimentos === 1 ? 0 : 1]}{comparar ? ` · antes: ${brl(escolhido.anterior)}` : ''}</>
           : <><span className="leg barra-leg" /> este período{comparar && <><span className="leg linha-leg" /> período anterior</>}</>}
       </figcaption>
     </figure>

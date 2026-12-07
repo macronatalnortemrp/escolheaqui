@@ -14,6 +14,7 @@ import { AbaAjustes } from './painel/AbaAjustes.tsx';
 import { AbaAparencia } from './painel/AbaAparencia.tsx';
 import { AbaMensagens } from './painel/AbaMensagens.tsx';
 import { AbaFaturamento } from './painel/AbaFaturamento.tsx';
+import { AbaFaturamentoPedidos } from './painel/AbaFaturamentoPedidos.tsx';
 import { AbaPedidos } from './painel/AbaPedidos.tsx';
 import { AbaProdutos } from './painel/AbaProdutos.tsx';
 import { AbaEntrega } from './painel/AbaEntrega.tsx';
@@ -133,7 +134,7 @@ export function Painel() {
         {atual === 'servicos' && <AbaServicos negocio={negocio} />}
         {atual === 'equipe' && <AbaEquipe negocio={negocio} />}
         {atual === 'faturamento' && (ehDePedidos(negocio)
-          ? <section className="pp-cartao"><h1 className="titulo pp-titulo">Faturamento</h1><p className="aviso-suave">O faturamento dos pedidos chega na próxima etapa. Os pedidos entregues já ficam guardados e vão entrar na conta.</p></section>
+          ? <AbaFaturamentoPedidos {...props} />
           : <AbaFaturamento {...props} />)}
         {atual === 'ajustes' && <AbaAjustes {...props} />}
         {atual === 'aparencia' && <AbaAparencia key={negocio.id} {...props} />}

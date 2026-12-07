@@ -24,7 +24,7 @@ src/temas/temas.css          variáveis CSS dos 4 temas (data-tema)
 src/paginas/                 Agendamento e Loja (públicas), Entrar, Convite, Plataforma (admin), Painel (dono)
 src/paginas/painel/          abas do painel: Agenda, Serviços, Equipe (agendamento); Pedidos, Produtos/Cardápio, Entrega e pagamento (pedidos);
                              Faturamento, Ajustes, Aparência, Mensagens, Meu negócio
-supabase/migrations/         0001 a 0009, aplicadas em ordem
+supabase/migrations/         0001 a 0010, aplicadas em ordem
 supabase/seed.sql            segmentos e itens-modelo
 supabase/functions/convite/  cria a conta do dono a partir do convite
 supabase/testes/             simulação mínima do Supabase + testes SQL
@@ -47,6 +47,7 @@ scripts/testar-banco.sh      sobe Postgres local, aplica migrações e roda os t
 - Cor do texto sobre botões escolhida automaticamente por contraste; o painel avisa antes de salvar cores ilegíveis.
 - Imagens reduzidas no aparelho (WebP) antes de subir ao Storage: página leve e Storage gratuito dura.
 - Faturamento: horário que passou conta sozinho como realizado, menos cancelado e `faltou`; avulsos somam; valor = `valor_cobrado_centavos` ou o preço.
+- Faturamento de pedidos (`faturamento_pedidos`): todo pedido não cancelado conta como venda pelo total com taxa, mesmo sem marcar entregue; os não concluídos aparecem em "Em andamento".
 - Gráficos em SVG próprio (sem dependência). Menu do painel embaixo no celular, em cima no computador.
 - Mensagens do dono ao cliente (confirmação e agradecimento) personalizáveis com variáveis `{cliente}`, `{dia}` etc.; vazio = texto padrão.
 - Pedidos: sacola guardada no aparelho (`localStorage`), preço final do banco; o pedido guarda o id da variação e cancelar devolve o estoque (pedido cancelado não volta).
