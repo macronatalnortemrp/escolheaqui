@@ -5,7 +5,7 @@ Endereço atual: **https://escolheaqui.pages.dev** (quando houver domínio próp
 ## Você, administrador da plataforma
 
 1. Abra **escolheaqui.pages.dev/entrar**.
-2. Entre com **thiagoifrn@gmail.com** e a senha que você criou no Supabase (Authentication > Users).
+2. Entre com **th****n@gmail.com** e a senha que você criou no Supabase (Authentication > Users).
 3. Você cai em **/plataforma**. Ali você:
    - vê todos os negócios, com link, segmento, WhatsApp e vencimento;
    - muda a situação de cada um: **Teste grátis**, **Ativo** ou **Suspenso** (suspenso tira a página do ar sem apagar nada);
