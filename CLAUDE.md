@@ -1,0 +1,71 @@
+# Escolhe Aqui
+
+Plataforma multi-negócio: cada cliente da plataforma tem uma página (`escolheaqui.pages.dev/<slug>`) onde o consumidor
+escolhe produtos ou serviços, e o pedido ou agendamento chega pronto no WhatsApp do dono.
+Público: pequenos negócios de 4 segmentos: vitrine (moda), lanchonete (comida), barbearia e beleza (manicure).
+Dois papéis: admin da plataforma (o dono do projeto) e dono do negócio (cliente pagante).
+
+## Stack
+- React 19.1 + TypeScript 5.8 + Vite 7 (`@vitejs/plugin-react` 4.6). Sem router, sem framework de CSS, sem biblioteca de gráfico.
+- `@supabase/supabase-js` 2.50: Postgres com RLS, Auth (e-mail e senha), Storage (bucket público `midia`), Edge Function `convite` (Deno).
+- Hospedagem: Cloudflare Pages (build `npm run build`, saída `dist`), deploy automático a cada push na `main`. Sem domínio próprio por enquanto.
+- Testes: `node:test` via `tsx` (lógica em `src/lib`) e Postgres local descartável (banco).
+- Supabase: projeto `polmtlpqorexjvwicxxf` (São Paulo). Repositório: `macronatalnortemrp/escolheaqui`.
+
+## Estrutura
+```
+docs/                        STATUS.md, ACESSO.md e imagens/ (material para clientes)
+public/_redirects            SPA: tudo cai no index.html
+src/App.tsx                  rotas por pathname: /, /demo, /entrar, /plataforma, /painel, /convite/<token>, /<slug>
+src/Demo.tsx                 vitrine dos componentes nos 4 temas
+src/lib/                     lógica pura e acesso ao banco (com testes em lib.test.ts)
+src/componentes/             peças da página pública e do painel
+src/temas/temas.css          variáveis CSS dos 4 temas (data-tema)
+src/paginas/                 Agendamento (pública), Entrar, Convite, Plataforma (admin), Painel (dono)
+src/paginas/painel/          abas do painel: Agenda, Serviços, Equipe, Faturamento, Ajustes, Aparência, Mensagens, Meu negócio
+supabase/migrations/         0001 a 0007, aplicadas em ordem
+supabase/seed.sql            segmentos e itens-modelo
+supabase/functions/convite/  cria a conta do dono a partir do convite
+supabase/testes/             simulação mínima do Supabase + testes SQL
+scripts/testar-banco.sh      sobe Postgres local, aplica migrações e roda os testes
+```
+
+## Decisões já tomadas
+- Multi-tenant por `negocio_id` em toda tabela + RLS: cada dono só enxerga o próprio negócio.
+- Dinheiro em centavos (int): evita erro de arredondamento.
+- Horários gravados em UTC e mostrados no fuso do negócio (`fuso`, padrão America/Fortaleza).
+- Preço recalculado no servidor (`criar_pedido`, `criar_agendamento`): o navegador não define valor.
+- Restrição de exclusão `agendamento_sem_conflito` (btree_gist): o banco impede dois clientes no mesmo horário.
+- Funções auxiliares no schema `privado` (fora da API pública); RPCs públicas são `security definer` com checagem própria.
+- Campos só do admin (slug, status, vence_em, segmento, tema, módulos, recursos) protegidos por trigger: o dono não troca o link.
+- Dono entra por convite (link de 7 dias, uso único); a conta nasce já confirmada pela Edge Function: sem e-mail de confirmação.
+- Admin age como dono via `/painel?negocio=<id>` ("Entrar como dono"), com faixa azul de aviso.
+- Botão de WhatsApp é um `<a href=wa.me>` real (sem `window.open`), e a reserva é gravada antes de abrir o WhatsApp.
+- Identidade visual de cada cliente em tabela própria (`identidades`): 5 cores, 2 fontes, logo, capa, textura, textos; histórico de 15 versões para Desfazer.
+- Fontes: lista fechada de 41 de título e 9 de texto do Google Fonts, carregadas sob demanda; sugeridas por segmento.
+- Cor do texto sobre botões escolhida automaticamente por contraste; o painel avisa antes de salvar cores ilegíveis.
+- Imagens reduzidas no aparelho (WebP) antes de subir ao Storage: página leve e Storage gratuito dura.
+- Faturamento: horário que passou conta sozinho como realizado, menos cancelado e `faltou`; avulsos somam; valor = `valor_cobrado_centavos` ou o preço.
+- Gráficos em SVG próprio (sem dependência). Menu do painel embaixo no celular, em cima no computador.
+- Mensagens do dono ao cliente (confirmação e agradecimento) personalizáveis com variáveis `{cliente}`, `{dia}` etc.; vazio = texto padrão.
+- Design premium e sem "cara de IA", mobile first e bom no desktop; infraestrutura 100% gratuita.
+
+## Convenções
+- Interface em português do Brasil. Código também em português (variáveis, funções, arquivos, classes CSS).
+- Componentes em PascalCase `.tsx`; imports com extensão (`./x.ts`, `./X.tsx`).
+- CSS: página pública usa variáveis do tema sob `[data-tema]`; telas internas (painel, plataforma) usam o escopo `.pp`.
+- Mensagens de erro dizem o que fazer; sem emoji; sem "por favor".
+- Commits em português, descritivos, com linha `Co-Authored-By` do Claude.
+- Nunca commitar `.env`/`.env.local`. A chave publishable do Supabase é pública; quem protege é a RLS.
+
+## Comandos
+```bash
+npm install
+cp .env.example .env.local      # VITE_SUPABASE_URL e VITE_SUPABASE_ANON_KEY
+npm run dev                     # http://localhost:5173
+npm test                        # testes da lógica (src/lib/*.test.ts)
+npm run db:testar               # testes do banco (precisa de PostgreSQL 15+; não roda como root)
+npm run build                   # tsc --noEmit + vite build (é o que a Cloudflare roda)
+```
+Deploy: `git push` na `main` (Cloudflare Pages publica sozinha). Migrações novas: aplicar no Supabase (SQL Editor ou MCP) na ordem.
+Documentação: `docs/STATUS.md` (andamento), `docs/ACESSO.md` (guia do admin e do dono), `docs/imagens/` (material para clientes).
