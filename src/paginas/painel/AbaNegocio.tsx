@@ -98,6 +98,7 @@ export function AbaNegocio({ negocio, ehAdmin, aoSalvar }: PropsTela) {
                   <option value="teste">Em teste</option>
                   <option value="ativo">Ativo</option>
                   <option value="suspenso">Suspenso</option>
+                  <option value="desativado">Desativado</option>
                 </select>
               </label>
               <label className="campo">Vencimento

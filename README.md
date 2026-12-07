@@ -28,9 +28,9 @@ escolheaqui/
 │   ├── componentes/           peças reutilizáveis (Capa, seletor de fonte, gráfico...)
 │   ├── temas/                 cores e fontes dos 4 segmentos
 │   └── paginas/               página pública, login, convite, plataforma do admin e painel do dono
-│       └── painel/            abas do painel (Agenda, Serviços, Equipe, Faturamento, Ajustes...)
+│       └── painel/            abas do painel (Agenda, Pedidos, Produtos, Faturamento, Ajustes...)
 └── supabase/
-    ├── migrations/            0001 a 0007, aplicadas em ordem
+    ├── migrations/            0001 a 0009, aplicadas em ordem
     ├── seed.sql               moldes dos 4 segmentos
     ├── functions/convite/     cria a conta do dono pelo convite
     └── testes/                testes do banco (só local)
@@ -42,10 +42,10 @@ escolheaqui/
 | --- | --- |
 | `/` | Início da plataforma (provisório) |
 | `/demo` | Vitrine dos componentes nos 4 temas |
-| `/<slug>` | Página do negócio (agendamento pronto; pedidos em construção) |
+| `/<slug>` | Página do negócio: agendamento (barbearia, beleza) ou pedidos (loja, lanchonete) |
 | `/entrar` | Login do admin e dos donos |
 | `/plataforma` | Painel do admin: negócios, convites, "Entrar como dono", WhatsApp de suporte |
-| `/painel` | Painel do dono: Agenda, Serviços, Equipe, Faturamento e Ajustes (Aparência, Mensagens, Meu negócio) |
+| `/painel` | Painel do dono: Agenda, Serviços, Equipe ou Pedidos e Produtos; Faturamento e Ajustes (Aparência, Mensagens, Entrega e pagamento, Meu negócio) |
 | `/convite/<código>` | O dono cria a conta pelo convite |
 
 ## No ar
@@ -53,7 +53,7 @@ escolheaqui/
 - Site: Cloudflare Pages em **escolheaqui.pages.dev**, publica sozinho a cada push na `main`.
   Variáveis: `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY` (chave *publishable*; quem protege os dados é a RLS).
 - Banco: Supabase, projeto `escolheaqui` (São Paulo), URL `https://polmtlpqorexjvwicxxf.supabase.co`.
-  Migrações 0001 a 0007 e seed aplicados; Edge Function `convite` publicada; bucket de imagens `midia`.
+  Migrações 0001 a 0009 e seed aplicados; Edge Function `convite` publicada; bucket de imagens `midia`.
 
 ## Como rodar
 
@@ -70,7 +70,7 @@ npm run build                # o mesmo build que a Cloudflare roda
 
 ## Montar o banco num projeto Supabase novo
 
-1. No **SQL Editor**, rode `supabase/migrations/0001` a `0007`, nesta ordem, e depois `supabase/seed.sql`.
+1. No **SQL Editor**, rode `supabase/migrations/0001` a `0009`, nesta ordem, e depois `supabase/seed.sql`.
    **Não** rode nada de `supabase/testes/` no Supabase: essa pasta só imita o Supabase para testes locais.
 2. Publique a Edge Function `supabase/functions/convite`.
 3. Crie a sua conta em **Authentication > Users**, copie o seu id e torne-se admin:

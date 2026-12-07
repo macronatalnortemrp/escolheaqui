@@ -52,3 +52,38 @@ export function preencherMensagem(texto: string, dados: Partial<DadosMensagem>):
     .replace(/\n{3,}/g, '\n\n')
     .trim();
 }
+
+// ---------------------------------------------------------------- pedidos
+
+export type StatusPedido = 'novo' | 'separando' | 'pronto' | 'saiu' | 'concluido' | 'cancelado';
+
+export interface DadosAvisoPedido {
+  cliente: string;
+  numero: string;   // "0042"
+  negocio: string;
+  total: string;    // "R$ 69,00"
+  entrega: 'retirada' | 'entrega';
+  endereco: string | null; // endereço do negócio, para a retirada
+  comida: boolean;  // lanchonete fala "preparando"; loja fala "separando"
+}
+
+/** Mensagem que o dono manda ao cliente conforme o andamento do pedido. */
+export function mensagemAndamentoPedido(status: StatusPedido, d: DadosAvisoPedido): string {
+  const nome = d.cliente.trim().split(/\s+/)[0] || 'tudo bem';
+  const pedido = `pedido nº ${d.numero}`;
+  switch (status) {
+    case 'novo':
+    case 'separando':
+      return `Olá, ${nome}! Recebemos seu ${pedido} em ${d.negocio} (${d.total}) e já estamos ${d.comida ? 'preparando' : 'separando'}. Avisamos aqui quando estiver ${d.entrega === 'entrega' ? 'saindo para entrega' : 'pronto'}.`;
+    case 'pronto':
+      return d.entrega === 'entrega'
+        ? `Olá, ${nome}! Seu ${pedido} está pronto e sai para entrega em instantes.`
+        : `Olá, ${nome}! Seu ${pedido} está pronto para retirada${d.endereco ? ` em ${d.endereco}` : ''}. Te esperamos!`;
+    case 'saiu':
+      return `Olá, ${nome}! Seu ${pedido} saiu para entrega e chega em breve.`;
+    case 'concluido':
+      return `Obrigado pela preferência, ${nome}! Esperamos que goste. Quando quiser pedir de novo, é só chamar ${d.negocio}.`;
+    case 'cancelado':
+      return `Olá, ${nome}. Seu ${pedido} em ${d.negocio} foi cancelado. Se quiser, responda aqui que a gente te ajuda.`;
+  }
+}

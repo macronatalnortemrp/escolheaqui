@@ -1,4 +1,4 @@
-# Status (6/12/2026)
+# Status (7/12/2026)
 
 ## Pronto e funcionando
 - Banco no Supabase com migrações 0001 a 0007 aplicadas; seed dos 4 segmentos; Edge Function `convite` publicada.
@@ -13,15 +13,21 @@
   - Serviços, Equipe e horários.
   - Faturamento: períodos, números, gráfico, serviços, dias, horários, profissionais.
   - Ajustes: Aparência (identidade visual com Desfazer), Mensagens e Meu negócio (o link é só leitura para o dono).
-- Testes: 19 de lógica (`npm test`) e os testes SQL (`npm run db:testar`) passando.
+- Testes: 26 de lógica (`npm test`) e os testes SQL (`npm run db:testar`) passando.
 - Imagem de passo a passo para o cliente: `docs/imagens/passo-a-passo-cliente.png` (fonte em HTML ao lado).
 
+- Pedidos (loja e lanchonete), no PR da Fase 1:
+  - página pública `/<slug>`: catálogo por categoria (grade de fotos na moda, lista na lanchonete), produto com fotos,
+    cor, tamanho, estoque e adicionais, sacola guardada no aparelho, retirada ou entrega com taxa por bairro,
+    pagamento (Pix, cartão, dinheiro com troco), pedido gravado e envio no WhatsApp, Pix copia e cola com o valor;
+  - painel: aba Pedidos (andamento, aviso ao cliente, cancelar), Produtos/Cardápio (categorias, fotos, variações,
+    opções, ordem, liga/desliga) e Ajustes > Entrega e pagamento;
+  - migração 0008: o pedido guarda a variação; cancelar devolve o estoque; retirada pode ser desligada.
+
 ## Pela metade
-- Página de pedidos (loja e lanchonete): as tabelas e a função `criar_pedido` existem e têm testes.
-  Já existem os componentes Escolha, GrupoOpcoes, Quantidade e Talão, e o Pix copia e cola.
-  Falta a página pública: hoje `/<slug>` de negócio de pedidos mostra "pedidos quase pronta".
-  No painel, a aba Pedidos é só um aviso.
-- O cadastro de produtos no painel não existe (a aba Serviços é só para agendamento).
+- Faturamento de pedidos: a aba mostra um aviso nos negócios de pedidos.
+- As migrações 0008 (pedidos) e 0009 (desativar negócio) já estão aplicadas no Supabase.
+- Plataforma: botão Desativar e filtro Desativados (cliente que saiu, dados guardados, Reativar).
 
 ## Problemas conhecidos
 - Os dois últimos deploys (identidade visual e faturamento) não foram conferidos no painel da Cloudflare
@@ -37,14 +43,14 @@
 - Restam agendamentos de teste antigos no banco real (já foi oferecido apagar; não foi feito).
 
 ## Próximos passos (prioridade)
-1. Conferir no site real: deploy, Aparência da Samara (logo, cores, fontes, textura), Faturamento.
-2. Página pública de pedidos (loja e lanchonete) + cadastro de produtos no painel + aba Pedidos.
-3. Faturamento de pedidos (a aba já está no menu dos negócios de pedidos).
-4. "Esqueci minha senha" para o dono.
+1. Testar a Fase 1 (pedidos) no site real.
+2. Fase 2: faturamento de pedidos.
+3. Fase 3: "esqueci minha senha", quais serviços cada profissional faz, folgas e feriados.
+4. Fase 4 (decisões): cobrança dos clientes, domínio próprio, upload de fonte paga.
 
 ## Dúvidas em aberto
 - Como cobrar o cliente (plano, preço, renovação): o sistema só guarda situação e vencimento, sem cobrança.
 - Domínio próprio (escolheaqui.com.br): adiado; hoje é escolheaqui.pages.dev.
 - Upload de fonte paga (arquivo próprio do cliente): citado como possível, não decidido.
-- Folgas e feriados por profissional, e quais serviços cada profissional faz: não feitos, não decididos.
+- Folgas e feriados por profissional, e quais serviços cada profissional faz: na Fase 3.
 - Personalização como serviço pago do admin: citado pelo usuário; o sistema permite, a cobrança não existe.

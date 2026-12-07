@@ -1,26 +1,30 @@
 // Ajustes: porta de entrada para Aparência, Mensagens e Meu negócio, mais plano e sair.
 import type { ReactNode } from 'react';
 import { sair } from '../../lib/sessao.ts';
-import type { PropsTela, Tela } from './tipos.ts';
+import { ehDePedidos, type PropsTela, type Tela } from './tipos.ts';
 
 const ITENS: { tela: Tela; nome: string; descricao: string; icone: ReactNode }[] = [
   { tela: 'aparencia', nome: 'Aparência', descricao: 'Logo, cores, fontes, fundo e frase de capa',
     icone: <><rect x="3" y="3" width="18" height="18" rx="3" /><circle cx="9" cy="9" r="2" /><path d="M21 15l-5-5L5 21" /></> },
+  { tela: 'entrega', nome: 'Entrega e pagamento', descricao: 'Retirada, taxas por bairro, Pix e formas de pagamento',
+    icone: <><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7" /><circle cx="7" cy="18" r="2" /><circle cx="17" cy="18" r="2" /></> },
   { tela: 'mensagens', nome: 'Mensagens', descricao: 'Confirmação e agradecimento no WhatsApp',
     icone: <path d="M4 5h16v11H8l-4 4z" /> },
   { tela: 'negocio', nome: 'Meu negócio', descricao: 'Nome, WhatsApp, endereço e link da página',
     icone: <><path d="M4 10l8-6 8 6v10H4z" /><path d="M10 20v-6h4v6" /></> },
 ];
 
-const PLANO = { teste: 'Teste grátis', ativo: 'Plano ativo', suspenso: 'Página suspensa' } as const;
+const PLANO = { teste: 'Teste grátis', ativo: 'Plano ativo', suspenso: 'Página suspensa', desativado: 'Página desativada' } as const;
 
 export function AbaAjustes({ negocio, irPara }: PropsTela) {
+  // Mensagens personalizadas são da agenda; Entrega e pagamento, dos pedidos
+  const itens = ITENS.filter((i) => (ehDePedidos(negocio) ? i.tela !== 'mensagens' : i.tela !== 'entrega'));
   const vence = negocio.vence_em ? negocio.vence_em.split('-').reverse().slice(0, 2).join('/') : null;
   return (
     <>
       <h1 className="titulo pp-titulo">Ajustes</h1>
       <nav className="pp-lista-ajustes" aria-label="Ajustes">
-        {ITENS.map((i) => (
+        {itens.map((i) => (
           <button key={i.tela} type="button" className="pp-ajuste" onClick={() => irPara(i.tela)}>
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{i.icone}</svg>
             <span className="pp-item-nome">{i.nome}<small>{i.descricao}</small></span>

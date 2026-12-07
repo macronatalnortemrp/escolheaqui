@@ -63,7 +63,7 @@ export function linkWhatsApp(numero: string, texto: string): string {
   return `https://wa.me/${whatsappInternacional(numero)}?text=${encodeURIComponent(texto)}`;
 }
 
-const PAGAMENTO = { pix: 'Pix', cartao: 'Cartão na entrega', dinheiro: 'Dinheiro' } as const;
+export const PAGAMENTO = { pix: 'Pix', cartao: 'Cartão', dinheiro: 'Dinheiro' } as const;
 
 export function mensagemPedido(p: PedidoCriado, c: DadosCliente, linkPainel?: string): string {
   const l: string[] = [];
@@ -83,7 +83,9 @@ export function mensagemPedido(p: PedidoCriado, c: DadosCliente, linkPainel?: st
   if (p.pagamento === 'pix' && p.pix_chave) l.push(`Chave Pix: ${p.pix_chave}`);
   if (p.pagamento === 'dinheiro' && c.trocoParaCentavos) l.push(`Troco para: ${brl(c.trocoParaCentavos)}`);
   l.push('');
-  l.push(p.entrega === 'entrega' ? `*Entregar em:* ${c.endereco?.trim() ?? ''}` : `*Retirada:* ${p.endereco_negocio ?? 'na loja'}`);
+  l.push(p.entrega === 'entrega'
+    ? `*Entregar em:* ${[c.endereco?.trim(), c.bairro?.trim()].filter(Boolean).join(', ')}`
+    : `*Retirada:* ${p.endereco_negocio ?? 'no local'}`);
   if (c.observacao?.trim()) l.push('', `*Obs.:* ${c.observacao.trim()}`);
   if (linkPainel) l.push('', `Ver pedido: ${linkPainel}`);
   return l.join('\n');

@@ -162,6 +162,27 @@ select testes.confere(
 reset role;
 select testes.confere((select estoque from variacoes where id = (select valor::uuid from testes.ids where chave = 'var_preto_m')) = 0,
   'estoque baixou para zero');
+select testes.confere((select itens->0->>'variacao_id' from pedidos where cliente_nome = 'Maria') = (select valor from testes.ids where chave = 'var_preto_m'),
+  'pedido guarda a variação de cada item');
+
+-- Cancelar devolve o estoque; pedido cancelado não volta
+update pedidos set status = 'separando' where cliente_nome = 'Maria';
+select testes.confere((select estoque from variacoes where id = (select valor::uuid from testes.ids where chave = 'var_preto_m')) = 0,
+  'mudar o andamento não mexe no estoque');
+update pedidos set status = 'cancelado' where cliente_nome = 'Maria';
+select testes.confere((select estoque from variacoes where id = (select valor::uuid from testes.ids where chave = 'var_preto_m')) = 1,
+  'cancelar o pedido devolve o estoque');
+select testes.espera_erro($$update pedidos set status = 'novo' where cliente_nome = 'Maria'$$, 'PEDIDO_CANCELADO');
+
+-- Dono que só entrega: retirada recusada
+update negocios set entrega = entrega || '{"retirada": false}' where slug = 'chapa-quente';
+set role anon;
+select testes.espera_erro($$select criar_pedido('chapa-quente', jsonb_build_object(
+     'itens', jsonb_build_array(jsonb_build_object('item_id', (select valor from testes.ids where chave = 'smash'), 'quantidade', 1,
+        'opcoes', (select jsonb_agg(id) from opcoes where nome = 'Ao ponto'))),
+     'entrega', 'retirada', 'pagamento', 'pix', 'cliente_nome', 'João', 'cliente_tel', '84988887777'))$$, 'RETIRADA_INDISPONIVEL');
+reset role;
+update negocios set entrega = entrega || '{"retirada": true}' where slug = 'chapa-quente';
 
 -- A trava do banco funciona mesmo sem passar pela função
 select testes.espera_erro($$insert into agendamentos (negocio_id, numero, profissional_id, servicos, periodo, valor_centavos, cliente_nome, cliente_tel)
@@ -249,11 +270,25 @@ update plataforma_config set whatsapp_suporte = '5584900000000';
 select testes.confere((select whatsapp_suporte from plataforma_config) = '5584900000000', 'admin define o WhatsApp de suporte');
 update negocios set status = 'suspenso' where slug = 'acai-do-porto';
 select testes.confere((select status from negocios where slug = 'acai-do-porto') = 'suspenso', 'admin suspende negócio');
+update negocios set status = 'desativado' where slug = 'bella-moda';
+select testes.confere((select desativado_em from negocios where slug = 'bella-moda') is not null, 'admin desativa negócio e guarda a data');
 
 reset role;
 select set_config('request.jwt.claim.sub', '', false);
 set role anon;
 select testes.confere((select count(*) from negocios where slug = 'acai-do-porto') = 0, 'negócio suspenso sai do ar');
+select testes.confere((select count(*) from negocios where slug = 'bella-moda') = 0, 'negócio desativado sai do ar');
+select testes.espera_erro($$select criar_pedido('bella-moda', '{}')$$, 'NEGOCIO_INDISPONIVEL');
+reset role;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000a', false);
+select testes.confere((select count(*) from itens where negocio_id = (select id from negocios where slug = 'bella-moda')) = 1, 'negócio desativado guarda os dados');
+update negocios set nome = 'Bella Moda Natal', desativado_em = null where slug = 'bella-moda';
+select testes.confere((select desativado_em from negocios where slug = 'bella-moda') is not null, 'a data só muda junto com a situação');
+update negocios set status = 'ativo' where slug = 'bella-moda';
+select testes.confere((select desativado_em from negocios where slug = 'bella-moda') is null, 'reativar limpa a data');
+select set_config('request.jwt.claim.sub', '', false);
+set role anon;
+select testes.confere((select count(*) from negocios where slug = 'bella-moda') = 1, 'negócio reativado volta ao ar');
 select testes.confere((select cor_fundo from identidades limit 1) = '#FFFFFF', 'visitante lê a identidade do negócio no ar');
 select testes.confere((select count(*) from identidades_historico) = 0, 'visitante não vê o histórico');
 select testes.espera_erro($$select criar_pedido('acai-do-porto', '{}')$$, 'NEGOCIO_INDISPONIVEL');

@@ -21,9 +21,10 @@ src/Demo.tsx                 vitrine dos componentes nos 4 temas
 src/lib/                     lógica pura e acesso ao banco (com testes em lib.test.ts)
 src/componentes/             peças da página pública e do painel
 src/temas/temas.css          variáveis CSS dos 4 temas (data-tema)
-src/paginas/                 Agendamento (pública), Entrar, Convite, Plataforma (admin), Painel (dono)
-src/paginas/painel/          abas do painel: Agenda, Serviços, Equipe, Faturamento, Ajustes, Aparência, Mensagens, Meu negócio
-supabase/migrations/         0001 a 0007, aplicadas em ordem
+src/paginas/                 Agendamento e Loja (públicas), Entrar, Convite, Plataforma (admin), Painel (dono)
+src/paginas/painel/          abas do painel: Agenda, Serviços, Equipe (agendamento); Pedidos, Produtos/Cardápio, Entrega e pagamento (pedidos);
+                             Faturamento, Ajustes, Aparência, Mensagens, Meu negócio
+supabase/migrations/         0001 a 0009, aplicadas em ordem
 supabase/seed.sql            segmentos e itens-modelo
 supabase/functions/convite/  cria a conta do dono a partir do convite
 supabase/testes/             simulação mínima do Supabase + testes SQL
@@ -48,6 +49,9 @@ scripts/testar-banco.sh      sobe Postgres local, aplica migrações e roda os t
 - Faturamento: horário que passou conta sozinho como realizado, menos cancelado e `faltou`; avulsos somam; valor = `valor_cobrado_centavos` ou o preço.
 - Gráficos em SVG próprio (sem dependência). Menu do painel embaixo no celular, em cima no computador.
 - Mensagens do dono ao cliente (confirmação e agradecimento) personalizáveis com variáveis `{cliente}`, `{dia}` etc.; vazio = texto padrão.
+- Pedidos: sacola guardada no aparelho (`localStorage`), preço final do banco; o pedido guarda o id da variação e cancelar devolve o estoque (pedido cancelado não volta).
+- Entrega em `negocios.entrega` (jsonb: retirada, entrega, taxa padrão, taxas por bairro, tempo); Pix copia e cola montado no navegador com chave, nome e cidade.
+- Negócio desativado (status `desativado`, com `desativado_em`): cliente que saiu; página fora do ar, some da lista principal da plataforma, dados guardados para reativar.
 - Design premium e sem "cara de IA", mobile first e bom no desktop; infraestrutura 100% gratuita.
 
 ## Convenções

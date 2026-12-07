@@ -9,6 +9,8 @@ Endereço atual: **https://escolheaqui.pages.dev** (quando houver domínio próp
 3. Você cai em **/plataforma**. Ali você:
    - vê todos os negócios, com link, segmento, WhatsApp e vencimento;
    - muda a situação de cada um: **Teste grátis**, **Ativo** ou **Suspenso** (suspenso tira a página do ar sem apagar nada);
+   - **Desativar**: para o cliente que saiu. A página sai do ar, o negócio vai para o filtro **Desativados** com a data,
+     e todos os dados ficam guardados. **Reativar** devolve tudo como estava;
    - abre a página pública (**Ver página**) ou **Entrar como dono** (veja abaixo);
    - gera um **Novo convite** quando o dono perdeu o link ou ele venceu;
    - define **Seu WhatsApp de suporte**, para onde vai o botão "Pedir troca do link" dos donos.
@@ -102,7 +104,35 @@ Se o dono já tiver conta (por exemplo, tem dois negócios), o convite pede só 
 | `/convite/<código>` | Dono, uma vez, para criar a conta |
 | `/<link-do-negocio>` | Clientes finais (ex.: `/studio-iris`) |
 
+## Painel da loja e da lanchonete
+
+O menu muda: **Pedidos**, **Produtos** (na lanchonete, **Cardápio**), **Faturamento** e **Ajustes**.
+
+**Pedidos**: os que estão em andamento, do mais antigo para o mais novo (fila de preparo), e os entregues e cancelados
+dos últimos 30 dias. A tela se atualiza sozinha a cada 30 segundos. Cada pedido tem um botão para o próximo passo:
+**Começar a preparar** (ou separar), **Marcar como pronto**, **Saiu para entrega** ou **Cliente retirou**, **Foi entregue**.
+**Avisar no WhatsApp** abre a conversa com o cliente e uma mensagem pronta para aquele passo.
+**Cancelar** pede confirmação, devolve as peças ao estoque e não tem volta.
+
+**Produtos / Cardápio**:
+   - **Categorias**: viram as seções da página, na ordem escolhida (setas). Apagar uma categoria manda os itens para "Outros".
+   - **Novo produto**: nome, descrição, categoria, preço e preço promocional (aparece riscado na página).
+     Depois de criar, aparecem:
+     - **Fotos** (até 8; a primeira é a capa; setas para ordenar);
+     - **Cores, tamanhos e estoque**: digite as cores e os tamanhos separados por vírgula e toque em
+       **Adicionar combinações**. Estoque vazio = nunca esgota; com número, cada pedido desconta e no zero a opção fica riscada.
+       **+ R$** cobra a mais por uma opção (ex.: GG, pizza grande);
+     - **Opções e adicionais**: grupos como "Ponto da carne" (obrigatório, escolhe 1) e "Adicionais" (até 5, com preço).
+   - Cada item liga e desliga sem apagar; as setas mudam a ordem.
+
+**Ajustes > Entrega e pagamento**: retirada no local, entrega (taxa, tempo estimado e taxas por bairro),
+formas de pagamento e a chave Pix. Com o nome e a cidade do Pix, o cliente recebe o **Pix copia e cola** com o valor do pedido.
+
+**Como o cliente pede**: escolhe os itens, abre a sacola, escolhe retirada ou entrega (bairro e endereço), pagamento
+(troco, se for dinheiro), nome e WhatsApp e toca em **Fazer pedido**. O pedido é gravado e aparece o botão
+**Enviar pedido no WhatsApp**, com tudo escrito. Nome, telefone e endereço ficam lembrados no aparelho do cliente.
+
 ## O que ainda não está no painel
 
 Folgas e feriados, e quais serviços cada profissional faz (hoje todos fazem todos).
-A página de pedidos (loja e lanchonete) é a próxima etapa.
+Faturamento dos pedidos (a aba ainda mostra só agendamentos).

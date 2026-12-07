@@ -51,7 +51,7 @@ test('mensagem de pedido usa o que o banco devolveu', () => {
     '*Itens:*', '2x Smash da Chapa – R$ 64,00', '   ao ponto, bacon', '   Obs.: sem cebola', '',
     'Subtotal: R$ 64,00', 'Entrega (Centro): R$ 5,00', '*Total: R$ 69,00*', '',
     '*Pagamento:* Dinheiro', 'Troco para: R$ 100,00', '',
-    '*Entregar em:* Rua dos Coqueiros, 45',
+    '*Entregar em:* Rua dos Coqueiros, 45, Centro',
   ].join('\n'));
   assert.ok(linkWhatsApp(p.whatsapp, m).startsWith('https://wa.me/5584999990000?text=*NOVO%20PEDIDO'));
 });

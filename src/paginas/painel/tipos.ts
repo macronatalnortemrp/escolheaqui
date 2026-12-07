@@ -11,15 +11,24 @@ export interface NegocioPainel {
   whatsapp: string;
   endereco: string | null;
   mensagens: Partial<Record<TipoMensagem, string>>;
-  status: 'teste' | 'ativo' | 'suspenso';
+  status: 'teste' | 'ativo' | 'suspenso' | 'desativado';
   vence_em: string | null;
+  entrega: unknown;
+  formas_pagamento: ('pix' | 'cartao' | 'dinheiro')[];
+  pix_chave: string | null;
+  pix_nome: string | null;
+  pix_cidade: string | null;
 }
 
-export const CAMPOS_NEGOCIO = 'id, nome, slug, tema, modulos, recursos, fuso, whatsapp, endereco, mensagens, status, vence_em';
+export const CAMPOS_NEGOCIO = 'id, nome, slug, tema, modulos, recursos, fuso, whatsapp, endereco, mensagens, status, vence_em, entrega, formas_pagamento, pix_chave, pix_nome, pix_cidade';
 
-/** Telas do painel. As três últimas ficam dentro de Ajustes. */
-export type Tela = 'agenda' | 'pedidos' | 'servicos' | 'equipe' | 'faturamento' | 'ajustes' | 'aparencia' | 'mensagens' | 'negocio';
-export const DENTRO_DE_AJUSTES: Tela[] = ['aparencia', 'mensagens', 'negocio'];
+/** Telas do painel. As quatro últimas ficam dentro de Ajustes. */
+export type Tela = 'agenda' | 'pedidos' | 'produtos' | 'servicos' | 'equipe' | 'faturamento' | 'ajustes'
+  | 'aparencia' | 'mensagens' | 'negocio' | 'entrega';
+export const DENTRO_DE_AJUSTES: Tela[] = ['aparencia', 'mensagens', 'negocio', 'entrega'];
+
+/** Negócio de pedidos (loja, lanchonete) ou de agendamento (barbearia, beleza). */
+export const ehDePedidos = (n: Pick<NegocioPainel, 'modulos'>) => !n.modulos.includes('agendamento');
 
 export interface PropsTela {
   negocio: NegocioPainel;
