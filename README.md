@@ -53,7 +53,7 @@ escolheaqui/
 - Site: Cloudflare Pages em **escolheaqui.pages.dev**, publica sozinho a cada push na `main`.
   Variáveis: `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY` (chave *publishable*; quem protege os dados é a RLS).
 - Banco: Supabase, projeto `escolheaqui` (São Paulo), URL `https://polmtlpqorexjvwicxxf.supabase.co`.
-  Migrações 0001 a 0007 e seed aplicados (0008 e 0009 a aplicar); Edge Function `convite` publicada; bucket de imagens `midia`.
+  Migrações 0001 a 0009 e seed aplicados; Edge Function `convite` publicada; bucket de imagens `midia`.
 
 ## Como rodar
 
