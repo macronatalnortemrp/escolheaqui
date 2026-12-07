@@ -228,6 +228,55 @@ select testes.confere(aceitar_convite((select valor from testes.ids where chave 
   'dono aceita o convite');
 select testes.espera_erro($$select aceitar_convite((select valor from testes.ids where chave = 'convite'))$$, 'CONVITE_INVALIDO');
 select testes.confere((select count(*) from agendamentos) = 2, 'dono vê os 2 agendamentos dele');
+
+-- Quais serviços cada profissional faz: Carla só faz pé
+reset role;
+insert into testes.ids values ('dia5', ((now() at time zone 'America/Fortaleza')::date + 5)::text), ('dia6', ((now() at time zone 'America/Fortaleza')::date + 6)::text);
+set role authenticated;
+insert into profissional_servicos (profissional_id, item_id, negocio_id)
+  values ((select valor::uuid from testes.ids where chave = 'carla'), (select valor::uuid from testes.ids where chave = 'pe'), (select valor::uuid from testes.ids where chave = 'mani'));
+select testes.confere((select count(*) from horarios_livres((select valor::uuid from testes.ids where chave = 'mani'), (select valor::date from testes.ids where chave = 'dia5'),
+  array[(select valor::uuid from testes.ids where chave = 'mao')], (select valor::uuid from testes.ids where chave = 'carla'))) = 0, 'quem não faz o serviço não tem horário');
+select testes.confere((select count(*) from horarios_livres((select valor::uuid from testes.ids where chave = 'mani'), (select valor::date from testes.ids where chave = 'dia5'),
+  array[(select valor::uuid from testes.ids where chave = 'pe')], (select valor::uuid from testes.ids where chave = 'carla'))) > 0, 'quem faz o serviço continua com horário');
+select testes.confere((select bool_and(slot_profissional = (select valor::uuid from testes.ids where chave = 'ana'))
+  from horarios_livres((select valor::uuid from testes.ids where chave = 'mani'), (select valor::date from testes.ids where chave = 'dia5'),
+  array[(select valor::uuid from testes.ids where chave = 'mao')])), '"qualquer uma" só oferece quem faz o serviço');
+
+-- Folga de algumas horas, no fuso do negócio
+select testes.confere((select (criar_bloqueio((select valor::uuid from testes.ids where chave = 'mani'), (select valor::uuid from testes.ids where chave = 'ana'),
+  (select valor::date from testes.ids where chave = 'dia5'), (select valor::date from testes.ids where chave = 'dia5'), '09:00', '12:00', 'Consulta')->>'conflitos')::int) = 0,
+  'dono marca folga de algumas horas');
+select testes.confere((select to_char(min(slot_inicio) at time zone 'America/Fortaleza', 'HH24:MI')
+  from horarios_livres((select valor::uuid from testes.ids where chave = 'mani'), (select valor::date from testes.ids where chave = 'dia5'),
+  array[(select valor::uuid from testes.ids where chave = 'mao')])) = '13:00', 'folga das 9h às 12h (no fuso do negócio) tira esses horários');
+select testes.confere((select (criar_bloqueio((select valor::uuid from testes.ids where chave = 'mani'), (select valor::uuid from testes.ids where chave = 'ana'),
+  (select valor::date from testes.ids where chave = 'amanha'), (select valor::date from testes.ids where chave = 'amanha'), '10:00', '11:00')->>'conflitos')::int) = 1,
+  'folga avisa quantos horários já estavam marcados');
+delete from bloqueios where motivo is null and profissional_id = (select valor::uuid from testes.ids where chave = 'ana');
+select testes.espera_erro($$select criar_bloqueio((select valor::uuid from testes.ids where chave = 'mani'), null,
+  current_date, current_date, '12:00', '10:00')$$, 'PERIODO_INVALIDO');
+select testes.espera_erro($$select criar_bloqueio((select valor::uuid from testes.ids where chave = 'mani'), gen_random_uuid(), current_date, current_date)$$, 'PROFISSIONAL_INVALIDO');
+
+-- Feriado do negócio todo: o dia aparece fechado na página
+select criar_bloqueio((select valor::uuid from testes.ids where chave = 'mani'), null,
+  (select valor::date from testes.ids where chave = 'dia6'), (select valor::date from testes.ids where chave = 'dia6'), null, null, 'Feriado');
+select testes.confere((select count(*) from horarios_livres((select valor::uuid from testes.ids where chave = 'mani'), (select valor::date from testes.ids where chave = 'dia6'),
+  array[(select valor::uuid from testes.ids where chave = 'pe')])) = 0, 'feriado tira todos os horários do dia');
+reset role;
+select set_config('request.jwt.claim.sub', '', false);
+set role anon;
+select testes.confere((select (select valor::date from testes.ids where chave = 'dia6') = any(dias_fechados((select valor::uuid from testes.ids where chave = 'mani'),
+  (now() at time zone 'America/Fortaleza')::date, (now() at time zone 'America/Fortaleza')::date + 10))), 'visitante vê o feriado como dia fechado');
+select testes.confere(not (select (select valor::date from testes.ids where chave = 'dia5') = any(dias_fechados((select valor::uuid from testes.ids where chave = 'mani'),
+  (now() at time zone 'America/Fortaleza')::date, (now() at time zone 'America/Fortaleza')::date + 10))), 'folga de algumas horas não fecha o dia');
+select testes.confere((select count(*) from bloqueios) = 0, 'visitante não lê as folgas (o motivo é só do dono)');
+select whatsapp_suporte();
+select testes.confere(true, 'visitante consulta o WhatsApp de suporte');
+reset role;
+delete from profissional_servicos;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000b1', false);
+set role authenticated;
 select testes.confere((select count(*) from pedidos) = 0, 'dono da manicure não vê pedidos da lanchonete');
 update negocios set aparencia = '{"cor": "lavanda"}' where slug = 'studio-iris';
 select testes.confere((select aparencia->>'cor' from negocios where slug = 'studio-iris') = 'lavanda', 'dono muda a aparência');
@@ -288,6 +337,7 @@ select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000c1
 select testes.confere((select count(*) from agendamentos) = 0, 'outra pessoa logada não vê agendamentos');
 select testes.espera_erro($$select criar_negocio('X', 'xyz-abc', '84999990000', 'moda')$$, 'SO_ADMIN');
 select testes.espera_erro($$select faturamento((select valor::uuid from testes.ids where chave = 'mani'), current_date - 7, current_date)$$, 'SEM_PERMISSAO');
+select testes.espera_erro($$select criar_bloqueio((select valor::uuid from testes.ids where chave = 'mani'), null, current_date, current_date)$$, 'SEM_PERMISSAO');
 select testes.espera_erro($$select faturamento_pedidos((select id from negocios where slug = 'chapa-quente'), current_date - 7, current_date)$$, 'SEM_PERMISSAO');
 select testes.confere((select count(*) from atendimentos_avulsos) = 0, 'outra pessoa não vê atendimentos avulsos');
 
@@ -325,7 +375,8 @@ select testes.confere((select count(*) from identidades_historico) = 0, 'visitan
 select testes.espera_erro($$select criar_pedido('acai-do-porto', '{}')$$, 'NEGOCIO_INDISPONIVEL');
 reset role;
 
-select testes.espera_erro($$select _criar_negocio('Teste', 'painel', '84999990000', 'moda')$$, 'negocios_slug_check');
+select testes.espera_erro($$select _criar_negocio('Teste', 'painel', '84999990000', 'moda')$$, 'negocios_slug_reservado');
+select testes.espera_erro($$select _criar_negocio('Teste', 'nova-senha', '84999990000', 'moda')$$, 'negocios_slug_reservado');
 select testes.confere(true, 'endereço reservado é recusado');
 
 \echo 'TODOS OS TESTES DO BANCO PASSARAM'

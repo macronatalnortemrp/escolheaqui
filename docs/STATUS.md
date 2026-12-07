@@ -25,7 +25,9 @@
   - migração 0008: o pedido guarda a variação; cancelar devolve o estoque; retirada pode ser desligada.
 
 ## Pela metade
-- Fase 2: faturamento de pedidos pronto no PR; a migração 0010 precisa ser aplicada no Supabase antes do merge.
+- Fases 2 e 3 prontas no PR 2 (faturamento de pedidos; esqueci minha senha; serviços por profissional; folgas e feriados).
+  Antes do merge: aplicar as migrações 0010 e 0011, publicar a Edge Function `senha` e liberar `https://escolheaqui.pages.dev/nova-senha`
+  em Authentication > URL Configuration > Redirect URLs.
 - As migrações 0008 (pedidos) e 0009 (desativar negócio) já estão aplicadas no Supabase.
 - Plataforma: botão Desativar e filtro Desativados (cliente que saiu, dados guardados, Reativar).
 
@@ -38,18 +40,17 @@
   - "Pegar da logo" com imagem do Storage (depende de CORS para ler pixels no canvas);
   - faturamento com dados reais.
 - "Montar cores pela logo" tende a sugerir um detalhe apagado em logos com dourado em degradê; o dono corrige com "Pegar da logo".
-- Não há "esqueci minha senha": o admin troca a senha no Supabase (Authentication > Users).
+- O e-mail de senha nova usa o envio padrão do Supabase, que só entrega para e-mails da equipe do projeto e poucas vezes
+  por hora. Para chegar a qualquer dono, configurar um SMTP próprio (ex.: Resend ou Brevo, gratuitos). Até lá, o link vai pelo WhatsApp.
 - Coluna antiga `negocios.aparencia` continua no banco, mas não é mais usada (a identidade está em `identidades`).
 - Restam agendamentos de teste antigos no banco real (já foi oferecido apagar; não foi feito).
 
 ## Próximos passos (prioridade)
-1. Testar a Fase 1 (pedidos) e a Fase 2 (faturamento de pedidos) no site real.
-2. Fase 3: "esqueci minha senha", quais serviços cada profissional faz, folgas e feriados.
-3. Fase 4 (decisões): cobrança dos clientes, domínio próprio, upload de fonte paga.
+1. Testar as Fases 1, 2 e 3 no site real.
+2. Fase 4 (decisões): cobrança dos clientes, domínio próprio, upload de fonte paga.
 
 ## Dúvidas em aberto
 - Como cobrar o cliente (plano, preço, renovação): o sistema só guarda situação e vencimento, sem cobrança.
 - Domínio próprio (escolheaqui.com.br): adiado; hoje é escolheaqui.pages.dev.
 - Upload de fonte paga (arquivo próprio do cliente): citado como possível, não decidido.
-- Folgas e feriados por profissional, e quais serviços cada profissional faz: na Fase 3.
 - Personalização como serviço pago do admin: citado pelo usuário; o sistema permite, a cobrança não existe.

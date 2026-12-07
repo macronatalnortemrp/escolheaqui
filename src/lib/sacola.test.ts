@@ -90,3 +90,22 @@ test('aviso ao cliente conforme o andamento do pedido', async () => {
   assert.equal(mensagemAndamentoPedido('pronto', d), 'Olá, João! Seu pedido nº 0042 está pronto para retirada em Av. Central, 300. Te esperamos!');
   assert.match(mensagemAndamentoPedido('pronto', { ...d, entrega: 'entrega' }), /sai para entrega/);
 });
+
+import { profissionaisQueFazem, ligacoesParaSalvar, descreverBloqueio } from './equipe.ts';
+
+test('quem faz cada serviço', () => {
+  const profs = [{ id: 'ana' }, { id: 'bia' }, { id: 'cris' }];
+  const lig = [{ profissional_id: 'bia', item_id: 'mao' }, { profissional_id: 'cris', item_id: 'mao' }, { profissional_id: 'cris', item_id: 'pe' }];
+  assert.deepEqual(profissionaisQueFazem(profs, lig, ['mao']).map((p) => p.id), ['ana', 'bia', 'cris']);
+  assert.deepEqual(profissionaisQueFazem(profs, lig, ['mao', 'pe']).map((p) => p.id), ['ana', 'cris']);
+  assert.deepEqual(profissionaisQueFazem(profs, lig, ['sobrancelha']).map((p) => p.id), ['ana']);
+  assert.deepEqual(ligacoesParaSalvar(['mao', 'pe'], ['mao', 'pe']), []);
+  assert.deepEqual(ligacoesParaSalvar(['pe', 'velho'], ['mao', 'pe']), ['pe']);
+});
+
+test('folga descrita no fuso do negócio', () => {
+  const f = 'America/Fortaleza';
+  assert.equal(descreverBloqueio('["2026-12-25 03:00:00+00","2026-12-26 03:00:00+00")', f), 'Sex, 25/12');
+  assert.equal(descreverBloqueio('["2026-12-24 03:00:00+00","2026-12-27 03:00:00+00")', f), '24/12 a 26/12');
+  assert.equal(descreverBloqueio('["2026-12-08 17:00:00+00","2026-12-08 21:30:00+00")', f), 'Ter, 8/12, das 14h às 18h30');
+});
