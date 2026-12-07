@@ -14,9 +14,17 @@ export const supabase: SupabaseClient = url && chave
 
 /** Mensagens amigáveis para os erros que as funções do banco devolvem */
 export const ERROS: Record<string, string> = {
-  HORARIO_INDISPONIVEL: 'Esse horário acabou de ser ocupado. Escolha outro, por favor.',
-  SEM_ESTOQUE: 'Essa peça acabou nesse tamanho. Escolha outro, por favor.',
-  OPCAO_OBRIGATORIA: 'Falta escolher uma opção obrigatória.',
+  HORARIO_INDISPONIVEL: 'Esse horário acabou de ser ocupado. Escolha outro.',
+  SEM_ESTOQUE: 'Uma das peças acabou nesse tamanho ou cor. Volte à sacola e escolha outra.',
+  OPCAO_OBRIGATORIA: 'Falta escolher uma opção obrigatória. Volte ao produto e complete.',
+  OPCAO_INVALIDA: 'Uma opção escolhida não existe mais. Tire o item da sacola e escolha de novo.',
+  VARIACAO_INVALIDA: 'Uma cor ou tamanho não está mais disponível. Tire o item da sacola e escolha de novo.',
+  ITEM_INDISPONIVEL: 'Um item da sacola saiu do cardápio. Tire-o da sacola e tente de novo.',
+  QUANTIDADE_INVALIDA: 'A quantidade de cada item vai de 1 a 99.',
+  PEDIDO_VAZIO: 'Sua sacola está vazia. Escolha pelo menos um item.',
+  PAGAMENTO_INVALIDO: 'Escolha uma forma de pagamento.',
+  ENTREGA_INDISPONIVEL: 'Este negócio não está fazendo entregas agora. Escolha retirar no local.',
+  RETIRADA_INDISPONIVEL: 'Este negócio só faz entregas. Escolha entrega e digite o endereço.',
   NOME_OBRIGATORIO: 'Digite seu nome.',
   TELEFONE_INVALIDO: 'Digite seu WhatsApp com DDD.',
   ENDERECO_OBRIGATORIO: 'Digite o endereço.',

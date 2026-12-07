@@ -1,11 +1,11 @@
-// /painel: painel do dono do negócio. Menu embaixo (Agenda, Serviços, Equipe, Ajustes);
-// Aparência, Mensagens e Meu negócio ficam dentro de Ajustes.
+// /painel: painel do dono do negócio. Menu embaixo: Agenda, Serviços, Equipe (agendamento) ou Pedidos e Produtos (loja,
+// lanchonete), mais Faturamento e Ajustes. Aparência, Mensagens, Entrega e pagamento e Meu negócio ficam dentro de Ajustes.
 // O admin abre o painel de qualquer negócio por /painel?negocio=<id>, faz tudo o que o dono faz
 // e ainda muda o link, a situação e o vencimento.
 import { useEffect, useState, type ReactNode } from 'react';
 import { supabase } from '../lib/supabase.ts';
 import { sair, useSessao } from '../lib/sessao.ts';
-import { CAMPOS_NEGOCIO, DENTRO_DE_AJUSTES, type NegocioPainel, type Tela } from './painel/tipos.ts';
+import { CAMPOS_NEGOCIO, DENTRO_DE_AJUSTES, ehDePedidos, type NegocioPainel, type Tela } from './painel/tipos.ts';
 import { AbaAgenda } from './painel/AbaAgenda.tsx';
 import { AbaNegocio } from './painel/AbaNegocio.tsx';
 import { AbaServicos } from './painel/AbaServicos.tsx';
@@ -14,11 +14,15 @@ import { AbaAjustes } from './painel/AbaAjustes.tsx';
 import { AbaAparencia } from './painel/AbaAparencia.tsx';
 import { AbaMensagens } from './painel/AbaMensagens.tsx';
 import { AbaFaturamento } from './painel/AbaFaturamento.tsx';
+import { AbaPedidos } from './painel/AbaPedidos.tsx';
+import { AbaProdutos } from './painel/AbaProdutos.tsx';
+import { AbaEntrega } from './painel/AbaEntrega.tsx';
 
 const ICONES: Record<string, ReactNode> = {
   agenda: <><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M3 10h18M8 3v4M16 3v4" /></>,
   pedidos: <><path d="M6 3h12l1 18H5z" /><path d="M9 7a3 3 0 0 0 6 0" /></>,
   servicos: <path d="M4 6h16M4 12h16M4 18h10" />,
+  produtos: <><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z" /><circle cx="8" cy="8" r="1.5" /></>,
   equipe: <><circle cx="12" cy="8" r="4" /><path d="M4 21c1-4 4-6 8-6s7 2 8 6" /></>,
   faturamento: <><path d="M4 20V10M10 20V4M16 20v-7M22 20H2" /></>,
   ajustes: <><circle cx="12" cy="12" r="3" /><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1" /></>,
@@ -28,10 +32,10 @@ function menuDo(n: NegocioPainel): { id: Tela; nome: string }[] {
   const agenda = n.modulos.includes('agendamento');
   return agenda
     ? [{ id: 'agenda', nome: 'Agenda' }, { id: 'servicos', nome: 'Serviços' }, { id: 'equipe', nome: 'Equipe' }, { id: 'faturamento', nome: 'Faturamento' }, { id: 'ajustes', nome: 'Ajustes' }]
-    : [{ id: 'pedidos', nome: 'Pedidos' }, { id: 'faturamento', nome: 'Faturamento' }, { id: 'ajustes', nome: 'Ajustes' }];
+    : [{ id: 'pedidos', nome: 'Pedidos' }, { id: 'produtos', nome: n.tema === 'comida' ? 'Cardápio' : 'Produtos' }, { id: 'faturamento', nome: 'Faturamento' }, { id: 'ajustes', nome: 'Ajustes' }];
 }
 
-const TITULO_SUB: Partial<Record<Tela, string>> = { aparencia: 'Aparência', mensagens: 'Mensagens', negocio: 'Meu negócio' };
+const TITULO_SUB: Partial<Record<Tela, string>> = { aparencia: 'Aparência', mensagens: 'Mensagens', negocio: 'Meu negócio', entrega: 'Entrega e pagamento' };
 
 export function Painel() {
   const sessao = useSessao();
@@ -123,12 +127,14 @@ export function Painel() {
       </nav>
       <main className="pp-conteudo">
         {atual === 'agenda' && <AbaAgenda {...props} />}
-        {atual === 'pedidos' && (
-          <section className="pp-cartao"><h1 className="titulo pp-titulo">Pedidos</h1><p className="aviso-suave">A tela de pedidos chega na próxima etapa. Enquanto isso, ajuste os dados em Ajustes.</p></section>
-        )}
+        {atual === 'pedidos' && <AbaPedidos {...props} />}
+        {atual === 'produtos' && <AbaProdutos negocio={negocio} />}
+        {atual === 'entrega' && <AbaEntrega key={negocio.id} {...props} />}
         {atual === 'servicos' && <AbaServicos negocio={negocio} />}
         {atual === 'equipe' && <AbaEquipe negocio={negocio} />}
-        {atual === 'faturamento' && <AbaFaturamento {...props} />}
+        {atual === 'faturamento' && (ehDePedidos(negocio)
+          ? <section className="pp-cartao"><h1 className="titulo pp-titulo">Faturamento</h1><p className="aviso-suave">O faturamento dos pedidos chega na próxima etapa. Os pedidos entregues já ficam guardados e vão entrar na conta.</p></section>
+          : <AbaFaturamento {...props} />)}
         {atual === 'ajustes' && <AbaAjustes {...props} />}
         {atual === 'aparencia' && <AbaAparencia key={negocio.id} {...props} />}
         {atual === 'mensagens' && <AbaMensagens key={negocio.id} {...props} />}

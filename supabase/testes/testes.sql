@@ -162,6 +162,27 @@ select testes.confere(
 reset role;
 select testes.confere((select estoque from variacoes where id = (select valor::uuid from testes.ids where chave = 'var_preto_m')) = 0,
   'estoque baixou para zero');
+select testes.confere((select itens->0->>'variacao_id' from pedidos where cliente_nome = 'Maria') = (select valor from testes.ids where chave = 'var_preto_m'),
+  'pedido guarda a variação de cada item');
+
+-- Cancelar devolve o estoque; pedido cancelado não volta
+update pedidos set status = 'separando' where cliente_nome = 'Maria';
+select testes.confere((select estoque from variacoes where id = (select valor::uuid from testes.ids where chave = 'var_preto_m')) = 0,
+  'mudar o andamento não mexe no estoque');
+update pedidos set status = 'cancelado' where cliente_nome = 'Maria';
+select testes.confere((select estoque from variacoes where id = (select valor::uuid from testes.ids where chave = 'var_preto_m')) = 1,
+  'cancelar o pedido devolve o estoque');
+select testes.espera_erro($$update pedidos set status = 'novo' where cliente_nome = 'Maria'$$, 'PEDIDO_CANCELADO');
+
+-- Dono que só entrega: retirada recusada
+update negocios set entrega = entrega || '{"retirada": false}' where slug = 'chapa-quente';
+set role anon;
+select testes.espera_erro($$select criar_pedido('chapa-quente', jsonb_build_object(
+     'itens', jsonb_build_array(jsonb_build_object('item_id', (select valor from testes.ids where chave = 'smash'), 'quantidade', 1,
+        'opcoes', (select jsonb_agg(id) from opcoes where nome = 'Ao ponto'))),
+     'entrega', 'retirada', 'pagamento', 'pix', 'cliente_nome', 'João', 'cliente_tel', '84988887777'))$$, 'RETIRADA_INDISPONIVEL');
+reset role;
+update negocios set entrega = entrega || '{"retirada": true}' where slug = 'chapa-quente';
 
 -- A trava do banco funciona mesmo sem passar pela função
 select testes.espera_erro($$insert into agendamentos (negocio_id, numero, profissional_id, servicos, periodo, valor_centavos, cliente_nome, cliente_tel)

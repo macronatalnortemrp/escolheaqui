@@ -1,9 +1,10 @@
-// Rotas: "/" (início da plataforma), "/demo" (vitrine dos componentes) e "/<slug>" (página do negócio).
+// Rotas: "/" (início da plataforma), "/demo" (vitrine dos componentes) e "/<slug>" (página do negócio: agendamento ou pedidos).
 // A regra em public/_redirects faz a hospedagem entregar o index.html para qualquer caminho.
 import { estiloDaIdentidade, carregarFontesDaIdentidade } from './lib/identidade.ts';
 import { useEffect, useState } from 'react';
-import { carregarAgenda, type DadosAgenda } from './lib/api.ts';
+import { carregarPagina, type DadosPagina } from './lib/api.ts';
 import { Agendamento } from './paginas/Agendamento.tsx';
+import { Loja } from './paginas/Loja.tsx';
 import { Demo } from './Demo.tsx';
 import { Entrar } from './paginas/Entrar.tsx';
 import { Plataforma } from './paginas/Plataforma.tsx';
@@ -20,31 +21,29 @@ function Aviso({ titulo, texto }: { titulo: string; texto: string }) {
 }
 
 function PaginaNegocio({ slug }: { slug: string }) {
-  const [estado, setEstado] = useState<'carregando' | 'erro' | 'nao-existe' | DadosAgenda>('carregando');
+  const [estado, setEstado] = useState<'carregando' | 'erro' | 'nao-existe' | DadosPagina>('carregando');
 
   useEffect(() => {
-    carregarAgenda(slug)
+    carregarPagina(slug)
       .then((d) => setEstado(d ?? 'nao-existe'))
       .catch(() => setEstado('erro'));
   }, [slug]);
 
   useEffect(() => {
     if (typeof estado !== 'object') return;
-    document.title = `${estado.negocio.nome} | Escolhe Aqui`;
-    carregarFontesDaIdentidade(estado.identidade);
+    document.title = `${estado.dados.negocio.nome} | Escolhe Aqui`;
+    carregarFontesDaIdentidade(estado.dados.identidade);
   }, [estado]);
 
   if (estado === 'carregando') return <Aviso titulo="Carregando…" texto="" />;
   if (estado === 'erro') return <Aviso titulo="Não foi possível carregar" texto="Verifique sua internet e tente de novo." />;
   if (estado === 'nao-existe') return <Aviso titulo="Página não encontrada" texto="Confira o endereço com quem te enviou o link." />;
 
-  if (!estado.negocio.modulos.includes('agendamento')) {
-    return <Aviso titulo={estado.negocio.nome} texto="A página de pedidos deste negócio está quase pronta." />;
-  }
+  const { negocio, identidade } = estado.dados;
   return (
-    <div data-tema={estado.negocio.tema} className={estado.identidade?.textura_url ? 'com-textura' : undefined}
-      style={estiloDaIdentidade(estado.identidade, estado.negocio.tema)}>
-      <Agendamento dados={estado} />
+    <div data-tema={negocio.tema} className={identidade?.textura_url ? 'com-textura' : undefined}
+      style={estiloDaIdentidade(identidade, negocio.tema)}>
+      {estado.tipo === 'agenda' ? <Agendamento dados={estado.dados} /> : <Loja dados={estado.dados} />}
     </div>
   );
 }

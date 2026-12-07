@@ -1,7 +1,8 @@
 // Acesso ao banco pela página pública. Só lê o que as regras de segurança liberam
 // e grava apenas pelas funções criar_agendamento / criar_pedido.
 import { supabase } from './supabase.ts';
-import type { AgendamentoCriado } from './whatsapp.ts';
+import type { AgendamentoCriado, PedidoCriado } from './whatsapp.ts';
+import { lerEntrega, type ConfigEntrega, type GrupoProduto, type Produto, type Variacao } from './sacola.ts';
 import { CAMPOS_IDENTIDADE, type Identidade } from './identidade.ts';
 
 export interface Negocio {
@@ -14,6 +15,11 @@ export interface Negocio {
   whatsapp: string;
   endereco: string | null;
   fuso: string;
+  entrega: ConfigEntrega;
+  formas_pagamento: ('pix' | 'cartao' | 'dinheiro')[];
+  pix_chave: string | null;
+  pix_nome: string | null;
+  pix_cidade: string | null;
 }
 
 export interface Servico {
@@ -45,16 +51,33 @@ export interface Horario {
   slot_profissional_nome: string;
 }
 
-/** Carrega tudo que a página de agendamento precisa. null = negócio não existe ou está fora do ar. */
-export async function carregarAgenda(slug: string): Promise<DadosAgenda | null> {
-  const { data: negocio, error } = await supabase
-    .from('negocios')
-    .select('id, slug, nome, tema, modulos, recursos, whatsapp, endereco, fuso')
-    .eq('slug', slug)
-    .maybeSingle();
-  if (error) throw error;
-  if (!negocio) return null;
+const CAMPOS_PUBLICOS = 'id, slug, nome, tema, modulos, recursos, whatsapp, endereco, fuso, entrega, formas_pagamento, pix_chave, pix_nome, pix_cidade';
 
+export interface Categoria {
+  id: string;
+  nome: string;
+}
+
+export interface DadosLoja {
+  negocio: Negocio;
+  identidade: Identidade | null;
+  categorias: Categoria[];
+  produtos: Produto[];
+}
+
+export type DadosPagina = { tipo: 'agenda'; dados: DadosAgenda } | { tipo: 'loja'; dados: DadosLoja };
+
+/** Carrega a página do negócio: agendamento ou pedidos. null = negócio não existe ou está fora do ar. */
+export async function carregarPagina(slug: string): Promise<DadosPagina | null> {
+  const { data, error } = await supabase.from('negocios').select(CAMPOS_PUBLICOS).eq('slug', slug).maybeSingle();
+  if (error) throw error;
+  if (!data) return null;
+  const negocio = { ...data, entrega: lerEntrega(data.entrega) } as Negocio;
+  if (negocio.modulos.includes('agendamento')) return { tipo: 'agenda', dados: await carregarAgenda(negocio) };
+  return { tipo: 'loja', dados: await carregarLoja(negocio) };
+}
+
+async function carregarAgenda(negocio: Negocio): Promise<DadosAgenda> {
   const [servicos, profissionais, expedientes, identidade] = await Promise.all([
     supabase.from('itens').select('id, nome, descricao, preco_centavos, duracao_min')
       .eq('negocio_id', negocio.id).eq('tipo', 'servico').eq('ativo', true).order('ordem'),
@@ -66,11 +89,54 @@ export async function carregarAgenda(slug: string): Promise<DadosAgenda | null> 
   for (const r of [servicos, profissionais, expedientes]) if (r.error) throw r.error;
 
   return {
-    negocio: negocio as Negocio,
+    negocio,
     identidade: (identidade.data ?? null) as Identidade | null,
     servicos: (servicos.data ?? []) as Servico[],
     profissionais: (profissionais.data ?? []) as Profissional[],
     diasAbertos: [...new Set((expedientes.data ?? []).map((e: { dia_semana: number }) => e.dia_semana))],
+  };
+}
+
+interface LinhaItem {
+  id: string; categoria_id: string | null; nome: string; descricao: string | null;
+  preco_centavos: number; preco_promo_centavos: number | null;
+  fotos: { url: string; ordem: number }[];
+  variacoes: (Variacao & { ativo: boolean })[];
+  grupos_opcoes: { id: string; nome: string; min: number; max: number; ordem: number;
+    opcoes: { id: string; nome: string; preco_extra_centavos: number; ativo: boolean; ordem: number }[] }[];
+}
+
+/** Catálogo da loja ou cardápio: só o que está ligado, com fotos, variações e opções em ordem. */
+async function carregarLoja(negocio: Negocio): Promise<DadosLoja> {
+  const [categorias, itens, identidade] = await Promise.all([
+    supabase.from('categorias').select('id, nome').eq('negocio_id', negocio.id).order('ordem').order('nome'),
+    supabase.from('itens')
+      .select('id, categoria_id, nome, descricao, preco_centavos, preco_promo_centavos, fotos(url, ordem), '
+        + 'variacoes(id, cor, tamanho, estoque, preco_extra_centavos, ativo), '
+        + 'grupos_opcoes(id, nome, min, max, ordem, opcoes(id, nome, preco_extra_centavos, ativo, ordem))')
+      .eq('negocio_id', negocio.id).eq('tipo', 'produto').eq('ativo', true).order('ordem').order('nome'),
+    supabase.from('identidades').select(CAMPOS_IDENTIDADE).eq('negocio_id', negocio.id).maybeSingle(),
+  ]);
+  for (const r of [categorias, itens]) if (r.error) throw r.error;
+  const porOrdem = <T extends { ordem: number }>(a: T, b: T) => a.ordem - b.ordem;
+
+  const produtos: Produto[] = ((itens.data ?? []) as unknown as LinhaItem[]).map((i) => ({
+    id: i.id, categoria_id: i.categoria_id, nome: i.nome, descricao: i.descricao,
+    preco_centavos: i.preco_centavos, preco_promo_centavos: i.preco_promo_centavos,
+    fotos: [...(i.fotos ?? [])].sort(porOrdem).map((f) => f.url),
+    variacoes: (i.variacoes ?? []).filter((v) => v.ativo).map(({ ativo: _, ...v }) => v),
+    grupos: [...(i.grupos_opcoes ?? [])].sort(porOrdem).map((g): GrupoProduto => ({
+      id: g.id, nome: g.nome, min: g.min, max: g.max,
+      opcoes: [...(g.opcoes ?? [])].filter((o) => o.ativo).sort(porOrdem)
+        .map((o) => ({ id: o.id, nome: o.nome, preco_extra_centavos: o.preco_extra_centavos })),
+    })).filter((g) => g.opcoes.length > 0),
+  }));
+
+  return {
+    negocio,
+    identidade: (identidade.data ?? null) as Identidade | null,
+    categorias: (categorias.data ?? []) as Categoria[],
+    produtos,
   };
 }
 
@@ -101,4 +167,22 @@ export async function reservar(slug: string, dados: PedidoAgendamento): Promise<
   const { data, error } = await supabase.rpc('criar_agendamento', { p_slug: slug, p_dados: dados });
   if (error) throw error;
   return data as AgendamentoCriado;
+}
+
+export interface DadosPedido {
+  itens: { item_id: string; variacao_id: string | null; quantidade: number; opcoes: string[]; observacao?: string }[];
+  entrega: 'retirada' | 'entrega';
+  bairro?: string;
+  endereco?: string;
+  pagamento: 'pix' | 'cartao' | 'dinheiro';
+  troco_para_centavos?: number;
+  observacao?: string;
+  cliente_nome: string;
+  cliente_tel: string;
+}
+
+export async function fazerPedido(slug: string, dados: DadosPedido): Promise<PedidoCriado> {
+  const { data, error } = await supabase.rpc('criar_pedido', { p_slug: slug, p_dados: dados });
+  if (error) throw error;
+  return data as PedidoCriado;
 }
