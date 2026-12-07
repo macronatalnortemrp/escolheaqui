@@ -14,7 +14,7 @@ const ITENS: { tela: Tela; nome: string; descricao: string; icone: ReactNode }[]
     icone: <><path d="M4 10l8-6 8 6v10H4z" /><path d="M10 20v-6h4v6" /></> },
 ];
 
-const PLANO = { teste: 'Teste grátis', ativo: 'Plano ativo', suspenso: 'Página suspensa' } as const;
+const PLANO = { teste: 'Teste grátis', ativo: 'Plano ativo', suspenso: 'Página suspensa', desativado: 'Página desativada' } as const;
 
 export function AbaAjustes({ negocio, irPara }: PropsTela) {
   // Mensagens personalizadas são da agenda; Entrega e pagamento, dos pedidos

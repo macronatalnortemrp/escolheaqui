@@ -11,7 +11,7 @@ export interface NegocioPainel {
   whatsapp: string;
   endereco: string | null;
   mensagens: Partial<Record<TipoMensagem, string>>;
-  status: 'teste' | 'ativo' | 'suspenso';
+  status: 'teste' | 'ativo' | 'suspenso' | 'desativado';
   vence_em: string | null;
   entrega: unknown;
   formas_pagamento: ('pix' | 'cartao' | 'dinheiro')[];

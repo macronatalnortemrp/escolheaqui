@@ -9,6 +9,8 @@ Endereço atual: **https://escolheaqui.pages.dev** (quando houver domínio próp
 3. Você cai em **/plataforma**. Ali você:
    - vê todos os negócios, com link, segmento, WhatsApp e vencimento;
    - muda a situação de cada um: **Teste grátis**, **Ativo** ou **Suspenso** (suspenso tira a página do ar sem apagar nada);
+   - **Desativar**: para o cliente que saiu. A página sai do ar, o negócio vai para o filtro **Desativados** com a data,
+     e todos os dados ficam guardados. **Reativar** devolve tudo como estava;
    - abre a página pública (**Ver página**) ou **Entrar como dono** (veja abaixo);
    - gera um **Novo convite** quando o dono perdeu o link ou ele venceu;
    - define **Seu WhatsApp de suporte**, para onde vai o botão "Pedir troca do link" dos donos.

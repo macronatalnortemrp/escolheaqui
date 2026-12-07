@@ -303,3 +303,4 @@
 .pp-esquerda-botao { align-self: flex-start; }
 .pp-campo-curto input { width: 100%; box-sizing: border-box; }
 .pp-variacoes.sem-cor li { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr) 40px; }
+.pp-desativado { background: var(--fundo); }

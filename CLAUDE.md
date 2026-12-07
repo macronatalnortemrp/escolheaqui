@@ -24,7 +24,7 @@ src/temas/temas.css          variáveis CSS dos 4 temas (data-tema)
 src/paginas/                 Agendamento e Loja (públicas), Entrar, Convite, Plataforma (admin), Painel (dono)
 src/paginas/painel/          abas do painel: Agenda, Serviços, Equipe (agendamento); Pedidos, Produtos/Cardápio, Entrega e pagamento (pedidos);
                              Faturamento, Ajustes, Aparência, Mensagens, Meu negócio
-supabase/migrations/         0001 a 0008, aplicadas em ordem
+supabase/migrations/         0001 a 0009, aplicadas em ordem
 supabase/seed.sql            segmentos e itens-modelo
 supabase/functions/convite/  cria a conta do dono a partir do convite
 supabase/testes/             simulação mínima do Supabase + testes SQL
@@ -51,6 +51,7 @@ scripts/testar-banco.sh      sobe Postgres local, aplica migrações e roda os t
 - Mensagens do dono ao cliente (confirmação e agradecimento) personalizáveis com variáveis `{cliente}`, `{dia}` etc.; vazio = texto padrão.
 - Pedidos: sacola guardada no aparelho (`localStorage`), preço final do banco; o pedido guarda o id da variação e cancelar devolve o estoque (pedido cancelado não volta).
 - Entrega em `negocios.entrega` (jsonb: retirada, entrega, taxa padrão, taxas por bairro, tempo); Pix copia e cola montado no navegador com chave, nome e cidade.
+- Negócio desativado (status `desativado`, com `desativado_em`): cliente que saiu; página fora do ar, some da lista principal da plataforma, dados guardados para reativar.
 - Design premium e sem "cara de IA", mobile first e bom no desktop; infraestrutura 100% gratuita.
 
 ## Convenções

@@ -26,7 +26,8 @@
 
 ## Pela metade
 - Faturamento de pedidos: a aba mostra um aviso nos negócios de pedidos.
-- A migração 0008 precisa ser aplicada no Supabase antes de publicar a Fase 1.
+- As migrações 0008 (pedidos) e 0009 (desativar negócio) precisam ser aplicadas no Supabase antes do merge.
+- Plataforma: botão Desativar e filtro Desativados (cliente que saiu, dados guardados, Reativar).
 
 ## Problemas conhecidos
 - Os dois últimos deploys (identidade visual e faturamento) não foram conferidos no painel da Cloudflare

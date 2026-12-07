@@ -1,4 +1,5 @@
 // /plataforma: painel do administrador (você). Lista os negócios, cria negócio novo e gera convites.
+// Negócio desativado (cliente que saiu) some da lista principal e fica no filtro Desativados, com todos os dados.
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { supabase } from '../lib/supabase.ts';
 import { sair, useSessao } from '../lib/sessao.ts';
@@ -11,9 +12,10 @@ interface LinhaNegocio {
   nome: string;
   slug: string;
   segmento_id: string;
-  status: 'teste' | 'ativo' | 'suspenso';
+  status: 'teste' | 'ativo' | 'suspenso' | 'desativado';
   vence_em: string | null;
   whatsapp: string;
+  desativado_em: string | null;
 }
 
 interface Segmento {
@@ -27,7 +29,9 @@ interface ConviteGerado {
   token: string;
 }
 
+// Situações da caixa de seleção. Desativar e reativar têm botão próprio.
 const STATUS = { teste: 'Teste grátis', ativo: 'Ativo', suspenso: 'Suspenso' } as const;
+const dataBr = (iso: string) => iso.slice(0, 10).split('-').reverse().join('/');
 
 function CartaoConvite({ convite, aoFechar }: { convite: ConviteGerado; aoFechar: () => void }) {
   const link = `${window.location.origin}/convite/${convite.token}`;
@@ -101,10 +105,12 @@ export function Plataforma() {
   const [segmento, setSegmento] = useState('');
   const [erro, setErro] = useState('');
   const [salvando, setSalvando] = useState(false);
+  const [filtro, setFiltro] = useState<'em-uso' | 'desativados'>('em-uso');
+  const [desativando, setDesativando] = useState<string | null>(null);
 
   const carregar = useCallback(async () => {
     const [n, s] = await Promise.all([
-      supabase.from('negocios').select('id, nome, slug, segmento_id, status, vence_em, whatsapp').order('criado_em', { ascending: false }),
+      supabase.from('negocios').select('id, nome, slug, segmento_id, status, vence_em, whatsapp, desativado_em').order('criado_em', { ascending: false }),
       supabase.from('segmentos').select('id, nome').order('nome'),
     ]);
     setNegocios((n.data ?? []) as LinhaNegocio[]);
@@ -143,9 +149,14 @@ export function Plataforma() {
 
   async function mudarStatus(n: LinhaNegocio, status: LinhaNegocio['status']) {
     const { error } = await supabase.from('negocios').update({ status }).eq('id', n.id);
-    if (error) return setErro('Não foi possível mudar a situação.');
+    if (error) return setErro('Não foi possível mudar a situação. Tente de novo.');
+    setDesativando(null);
     void carregar();
   }
+
+  const desativados = (negocios ?? []).filter((n) => n.status === 'desativado');
+  const emUso = (negocios ?? []).filter((n) => n.status !== 'desativado');
+  const lista = filtro === 'em-uso' ? emUso : desativados;
 
   if (sessao.carregando || !sessao.usuario) return <div className="pp pp-centro"><p className="aviso-suave">Carregando…</p></div>;
   if (!sessao.ehAdmin) {
@@ -196,10 +207,29 @@ export function Plataforma() {
         </form>
 
         <section className="pp-cartao">
-          <h2 className="pp-subtitulo">Negócios ({negocios?.length ?? 0})</h2>
+          <h2 className="pp-subtitulo">Negócios</h2>
+          <div className="pp-segmentado" role="group" aria-label="Quais negócios">
+            <button type="button" aria-pressed={filtro === 'em-uso'} onClick={() => setFiltro('em-uso')}>Em uso ({emUso.length})</button>
+            <button type="button" aria-pressed={filtro === 'desativados'} onClick={() => setFiltro('desativados')}>Desativados ({desativados.length})</button>
+          </div>
           {negocios === null && <p className="aviso-suave">Carregando…</p>}
+          {negocios !== null && lista.length === 0 && (
+            <p className="vazio">{filtro === 'em-uso' ? 'Nenhum negócio em uso.' : 'Nenhum negócio desativado. Quem sair fica aqui, com todos os dados, para voltar quando quiser.'}</p>
+          )}
           <ul className="pp-lista">
-            {negocios?.map((n) => (
+            {lista.map((n) => n.status === 'desativado' ? (
+              <li key={n.id} className="pp-item pp-desativado">
+                <div className="pp-item-topo">
+                  <span className="pp-item-nome">{n.nome}<small>/{n.slug} · {segmentos.find((s) => s.id === n.segmento_id)?.nome ?? n.segmento_id} · {telefoneBonito(n.whatsapp)}</small></span>
+                  <span className="pp-chip cancelado">Desativado</span>
+                </div>
+                <span className="aviso-suave">{n.desativado_em ? `Desativado em ${dataBr(n.desativado_em)}. ` : ''}A página está fora do ar; os dados continuam guardados.</span>
+                <div className="pp-acoes">
+                  <button type="button" className="botao" onClick={() => mudarStatus(n, 'ativo')}>Reativar</button>
+                  <a className="pp-acao" href={`/painel?negocio=${n.id}`}>Entrar como dono</a>
+                </div>
+              </li>
+            ) : (
               <li key={n.id} className="pp-item">
                 <div className="pp-item-topo">
                   <span className="pp-item-nome">{n.nome}<small>/{n.slug} · {segmentos.find((s) => s.id === n.segmento_id)?.nome ?? n.segmento_id} · {telefoneBonito(n.whatsapp)}</small></span>
@@ -215,7 +245,18 @@ export function Plataforma() {
                   <a className="pp-acao" href={`/${n.slug}`} target="_blank" rel="noopener">Ver página</a>
                   <a className="pp-acao" href={`/painel?negocio=${n.id}`}>Entrar como dono</a>
                   <button type="button" className="pp-acao" onClick={() => novoConvite(n)}>Novo convite</button>
+                  {desativando !== n.id && <button type="button" className="pp-link-botao" onClick={() => setDesativando(n.id)}>Desativar</button>}
                 </div>
+                {desativando === n.id && (
+                  <div className="pp-alerta">
+                    <p>Desativar tira a página de {n.nome} do ar e esconde o negócio desta lista. Nada é apagado: produtos, serviços, agenda,
+                      pedidos e a conta do dono ficam guardados em Desativados, e Reativar devolve tudo como estava.</p>
+                    <div className="pp-acoes">
+                      <button type="button" className="botao perigo" onClick={() => mudarStatus(n, 'desativado')}>Sim, desativar</button>
+                      <button type="button" className="pp-link-botao" onClick={() => setDesativando(null)}>Não</button>
+                    </div>
+                  </div>
+                )}
               </li>
             ))}
           </ul>
