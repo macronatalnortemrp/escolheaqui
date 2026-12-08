@@ -1,11 +1,13 @@
 // Capa da página pública. Também aparece como prévia no painel, na tela Aparência, onde dá para
-// arrastar a logo, o bloco de informações e a foto (modo "editando").
-// A capa tem proporção fixa e nunca passa de 65% da altura da tela; o título diminui sozinho se não couber.
+// arrastar a logo e o bloco de informações (modo "editando").
+// A foto nunca é cortada: a capa segue a proporção da foto (entre 4 x 5 e 16 x 9) e, se a foto for mais larga
+// ou mais alta que isso, ela aparece inteira sobre uma cópia desfocada dela mesma.
+// A capa nunca passa de 65% da altura da tela; o título diminui sozinho se não couber.
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
 import type { Identidade } from '../lib/identidade.ts';
-import { arrastarFoto, arrastarPeca, layoutEmUso, type LayoutCapa, type Ponto } from '../lib/capa.ts';
+import { arrastarPeca, layoutEmUso, proporcaoDaCapa, type LayoutCapa, type Ponto } from '../lib/capa.ts';
 
-type Alvo = 'logo' | 'info' | 'foto';
+type Alvo = 'logo' | 'info';
 
 export function Capa({ nome, identidade, endereco, tituloPadrao, previa = false, editando = false, aoMudarLayout }: {
   nome: string;
@@ -27,7 +29,7 @@ export function Capa({ nome, identidade, endereco, tituloPadrao, previa = false,
   const [foto, setFoto] = useState({ w: 0, h: 0 });
 
   // Título diminui até caber: o bloco de informações não pode passar da área nem bater na logo acima dele.
-  const chave = `${id?.frase}|${id?.subtitulo}|${id?.logo_url}|${id?.fonte_titulo}|${endereco}|${nome}|${tituloPadrao}|${layout.logo.x},${layout.logo.y},${layout.info.x},${layout.info.y}`;
+  const chave = `${foto.w}x${foto.h}|${id?.frase}|${id?.subtitulo}|${id?.logo_url}|${id?.fonte_titulo}|${endereco}|${nome}|${tituloPadrao}|${layout.logo.x},${layout.logo.y},${layout.info.x},${layout.info.y}`;
   useLayoutEffect(() => {
     const c = capa.current; const a = area.current; const l = logo.current; const i = info.current;
     if (!c || !a || !l || !i) return;
@@ -58,18 +60,19 @@ export function Capa({ nome, identidade, endereco, tituloPadrao, previa = false,
     return () => obs.disconnect();
   }, [chave]);
 
-  // Tamanho real da foto, para o arraste mexer na proporção certa
+  // Tamanho real da foto: a capa segue a proporção dela
   useEffect(() => {
-    if (!editando || !id?.capa_url) return;
+    setFoto({ w: 0, h: 0 });
+    if (!id?.capa_url) return;
     const img = new Image();
     img.onload = () => setFoto({ w: img.naturalWidth, h: img.naturalHeight });
     img.src = id.capa_url;
-  }, [editando, id?.capa_url]);
+  }, [id?.capa_url]);
 
   function comecar(e: PointerEvent<HTMLElement>) {
     if (!editando) return;
     const peca = (e.target as HTMLElement).closest('[data-peca]')?.getAttribute('data-peca') as Alvo | undefined;
-    const alvo: Alvo | null = peca ?? (comFoto ? 'foto' : null);
+    const alvo = peca ?? null;
     if (!alvo) return;
     e.preventDefault();
     e.currentTarget.setPointerCapture(e.pointerId);
@@ -80,21 +83,17 @@ export function Capa({ nome, identidade, endereco, tituloPadrao, previa = false,
     const d = arrasto.current;
     if (!d || !aoMudarLayout) return;
     const dx = e.clientX - d.x; const dy = e.clientY - d.y;
-    let novo: Ponto;
-    if (d.alvo === 'foto') {
-      const r = capa.current!.getBoundingClientRect();
-      novo = arrastarFoto(d.inicio, dx, dy, { w: r.width, h: r.height }, foto);
-    } else {
-      const a = area.current!; const p = (d.alvo === 'logo' ? logo : info).current!;
-      novo = arrastarPeca(d.inicio, dx, dy, { w: a.clientWidth, h: a.clientHeight }, { w: p.offsetWidth, h: p.offsetHeight });
-    }
+    const a = area.current!; const p = (d.alvo === 'logo' ? logo : info).current!;
+    const novo = arrastarPeca(d.inicio, dx, dy, { w: a.clientWidth, h: a.clientHeight }, { w: p.offsetWidth, h: p.offsetHeight });
     aoMudarLayout({ ...layout, [d.alvo]: novo });
   }
 
   const soltar = () => { arrasto.current = null; };
 
+  const proporcao = proporcaoDaCapa(foto.w, foto.h);
   const estilo = {
-    ...(comFoto ? { backgroundImage: `url("${id!.capa_url}")`, backgroundPosition: `${layout.foto.x}% ${layout.foto.y}%` } : {}),
+    ...(comFoto ? { '--foto': `url("${id!.capa_url}")` } : {}),
+    ...(proporcao ? { aspectRatio: String(proporcao) } : {}),
     '--escurecer': String((id?.escurecer ?? 45) / 100),
   } as CSSProperties;
   const posicao = (p: Ponto) => ({ '--x': String(p.x), '--y': String(p.y) }) as CSSProperties;
@@ -102,6 +101,7 @@ export function Capa({ nome, identidade, endereco, tituloPadrao, previa = false,
   return (
     <section ref={capa} className={`capa${comFoto ? ' com-foto' : ''}${previa ? ' previa' : ''}${editando ? ' editando' : ''}`} style={estilo}
       onPointerDown={comecar} onPointerMove={mover} onPointerUp={soltar} onPointerCancel={soltar}>
+      {comFoto && <><div className="capa-foto-fundo" aria-hidden="true" /><div className="capa-foto" aria-hidden="true" /></>}
       <div className="capa-area" ref={area}>
         <div className="capa-peca" data-peca={editando ? 'logo' : undefined} ref={logo} style={posicao(layout.logo)}>
           {id?.logo_url

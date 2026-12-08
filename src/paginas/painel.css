@@ -324,3 +324,7 @@
 .pp-folga-form { display: flex; flex-direction: column; gap: 12px; }
 .pp-folga-horas { align-self: flex-start; }
 .pp-esqueci-suporte { display: flex; flex-direction: column; gap: 8px; padding-top: 12px; border-top: 1px solid var(--linha); }
+
+/* Cores pela imagem: logo ou foto da capa */
+.pp-cores-imagem { display: flex; flex-direction: column; gap: 10px; margin-bottom: 14px; }
+.pp-cores-imagem .alternar { --superficie: #F4F4F2; --linha: #DEDED9; --tinta: #1A1D21; --fundo: #FFFFFF; }
