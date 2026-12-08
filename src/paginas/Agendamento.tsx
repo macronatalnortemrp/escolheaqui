@@ -1,6 +1,6 @@
 // Página pública de agendamento: escolheaqui.com.br/<slug> (barbearia, manicure, salão...)
 // Fluxo: serviços → profissional, dia e horário → seus dados → reservado (e envio no WhatsApp).
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { buscarDiasFechados, buscarHorarios, reservar, type DadosAgenda, type Horario } from '../lib/api.ts';
 import { profissionaisQueFazem } from '../lib/equipe.ts';
 import { proximosDias } from '../lib/datas.ts';
@@ -11,6 +11,7 @@ import { Escolha } from '../componentes/Escolha.tsx';
 import { BarraFlutuante } from '../componentes/BarraFlutuante.tsx';
 import { CartaoHorario } from '../componentes/Talao.tsx';
 import { Capa } from '../componentes/Capa.tsx';
+import { FotoAmpliada } from '../componentes/FotoAmpliada.tsx';
 import { textosDoNegocio } from '../lib/segmentos.ts';
 
 type Etapa = 'servicos' | 'horario' | 'dados' | 'reservado';
@@ -49,6 +50,8 @@ export function Agendamento({ dados }: { dados: DadosAgenda }) {
   const [erro, setErro] = useState('');
   const [enviando, setEnviando] = useState(false);
   const [reserva, setReserva] = useState<AgendamentoCriado | null>(null);
+  const [ampliada, setAmpliada] = useState<string | null>(null); // id do serviço com a foto aberta
+  const fecharFoto = useCallback(() => setAmpliada(null), []);
 
   const selecionados = servicos.filter((s) => escolhidos.includes(s.id));
   const minutos = selecionados.reduce((t, s) => t + s.duracao_min, 0);
@@ -138,16 +141,33 @@ export function Agendamento({ dados }: { dados: DadosAgenda }) {
           )}
           <h2 className="titulo secao-titulo">Escolha o serviço</h2>
           <div className="servicos">
-            {servicos.map((s) => (
-              <button key={s.id} type="button" className="servico" aria-pressed={escolhidos.includes(s.id)} onClick={() => alternarServico(s.id)}>
-                <span className="servico-nome">{s.nome}<small>{s.duracao_min} min</small></span>
-                <strong>{brl(s.preco_centavos)}</strong>
-              </button>
-            ))}
+            {servicos.map((s) => {
+              const botao = (
+                <button key={s.id} type="button" className="servico" aria-pressed={escolhidos.includes(s.id)} onClick={() => alternarServico(s.id)}>
+                  <span className="servico-nome">{s.nome}<small>{s.duracao_min} min</small></span>
+                  <strong>{brl(s.preco_centavos)}</strong>
+                </button>
+              );
+              if (!s.foto) return botao;
+              // Com foto: a miniatura fica por cima do cartão (botão próprio, para não aninhar botões)
+              return (
+                <div key={s.id} className="servico-com-foto">
+                  {botao}
+                  <button type="button" className="servico-mini" aria-label={`Ver foto de ${s.nome}`} onClick={() => setAmpliada(s.id)}>
+                    <img src={s.foto} alt="" loading="lazy" />
+                    <span aria-hidden="true"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" /></svg></span>
+                  </button>
+                </div>
+              );
+            })}
           </div>
           {ninguemFaz && <p className="erro" role="alert">Ninguém da equipe faz todos esses serviços juntos. Agende um de cada vez.</p>}
           {!ninguemFaz && profissionais.length === 1 && <p className="aviso-suave">Atendimento com {profissionais[0].nome}.</p>}
         </div>
+        {(() => {
+          const s = servicos.find((x) => x.id === ampliada);
+          return s?.foto ? <FotoAmpliada url={s.foto} titulo={s.nome} detalhe={`${s.duracao_min} min · ${brl(s.preco_centavos)}`} aoFechar={fecharFoto} /> : null;
+        })()}
         <BarraFlutuante
           rotulo={escolhidos.length ? `${minutos} min` : 'Escolha um serviço'}
           valor={brl(total)}

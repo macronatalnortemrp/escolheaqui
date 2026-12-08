@@ -64,6 +64,7 @@ O link do convite vale **7 dias** e só pode ser usado **uma vez**.
    - **Registrar atendimento avulso**: cliente que chegou sem agendar (serviço, valor, dia, hora e, se quiser, o nome).
 
 **Serviços**: editar nome, descrição, preço e duração; criar serviço novo; ligar ou desligar.
+  Em Editar, **Foto de exemplo (opcional)**: a foto aparece pequena no serviço e o cliente toca para ver grande. Sem foto, o serviço aparece como sempre.
 
 **Equipe e horários**: profissionais e seus dias e horários de trabalho, com pausa opcional.
 Em cada pessoa, marque os **serviços que ela faz** (todos marcados = faz todos, inclusive os novos); na página, quem não faz o

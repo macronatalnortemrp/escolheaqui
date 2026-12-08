@@ -59,6 +59,23 @@ body { margin: 0; }
 .servico[aria-pressed='true'] { background: var(--selecao); color: var(--selecao-texto); border-color: var(--tinta); }
 .servico-nome { flex: 1; display: flex; flex-direction: column; gap: 2px; font-weight: 600; }
 .servico-nome small { font-weight: 400; font-size: 13px; opacity: .75; }
+/* Serviço com foto de exemplo: a miniatura é um botão próprio por cima do cartão (toque amplia) */
+.servico-com-foto { position: relative; container-type: inline-size; }
+/* A foto ocupa o lado esquerdo inteiro do cartão, de cima a baixo, sem margem */
+.servico-com-foto .servico { padding-left: 106px; min-height: 92px; }
+.servico-mini { position: absolute; left: 0; top: 0; bottom: 0; width: 92px; padding: 0; border: none; background: var(--fundo); border-radius: var(--raio) 0 0 var(--raio); overflow: hidden; cursor: zoom-in; }
+.servico-mini img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.servico-mini span { position: absolute; right: 5px; bottom: 5px; width: 20px; height: 20px; border-radius: 50%; background: rgba(0,0,0,.55); color: #FFFFFF; display: flex; align-items: center; justify-content: center; }
+.servico-mini:focus-visible { outline: 2px solid var(--tinta); outline-offset: -3px; }
+/* Beleza: cartões em 2 colunas, foto no topo do cartão, de borda a borda */
+[data-tema='beleza'] .servico-com-foto .servico { padding: calc(100cqw * .75 + 12px) 14px 12px; }
+[data-tema='beleza'] .servico-mini { left: 0; right: 0; top: 0; bottom: auto; width: auto; height: calc(100cqw * .75); border-radius: var(--raio) var(--raio) 0 0; }
+
+.foto-ampliada { position: fixed; inset: 0; z-index: 50; background: rgba(10,8,6,.93); color: #FFFFFF; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 24px; font-family: var(--fonte-texto); text-align: center; }
+.foto-ampliada img { max-width: min(100%, 560px); max-height: 70dvh; object-fit: contain; border-radius: 16px; }
+.foto-ampliada p { margin: 6px 0 0; font-size: 18px; font-weight: 600; }
+.foto-ampliada small { font-size: 15px; opacity: .75; }
+.foto-ampliada-fechar { position: absolute; top: calc(14px + env(safe-area-inset-top)); right: 14px; width: 44px; height: 44px; border-radius: 50%; border: none; background: rgba(255,255,255,.16); color: #FFFFFF; display: flex; align-items: center; justify-content: center; cursor: pointer; }
 
 .faixa { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin: 0 -20px; padding: 0 20px; }
 .faixa::-webkit-scrollbar { display: none; }

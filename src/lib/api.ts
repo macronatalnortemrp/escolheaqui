@@ -29,6 +29,8 @@ export interface Servico {
   descricao: string | null;
   preco_centavos: number;
   duracao_min: number;
+  /** Foto de exemplo (opcional): aparece pequena ao lado do serviço e amplia ao tocar. */
+  foto: string | null;
 }
 
 export interface Profissional {
@@ -81,7 +83,7 @@ export async function carregarPagina(slug: string): Promise<DadosPagina | null> 
 
 async function carregarAgenda(negocio: Negocio): Promise<DadosAgenda> {
   const [servicos, profissionais, expedientes, identidade, ligacoes] = await Promise.all([
-    supabase.from('itens').select('id, nome, descricao, preco_centavos, duracao_min')
+    supabase.from('itens').select('id, nome, descricao, preco_centavos, duracao_min, fotos(url, ordem)')
       .eq('negocio_id', negocio.id).eq('tipo', 'servico').eq('ativo', true).order('ordem'),
     supabase.from('profissionais').select('id, nome, foto_url')
       .eq('negocio_id', negocio.id).eq('ativo', true).order('ordem'),
@@ -94,7 +96,8 @@ async function carregarAgenda(negocio: Negocio): Promise<DadosAgenda> {
   return {
     negocio,
     identidade: (identidade.data ?? null) as Identidade | null,
-    servicos: (servicos.data ?? []) as Servico[],
+    servicos: ((servicos.data ?? []) as (Omit<Servico, 'foto'> & { fotos: { url: string; ordem: number }[] | null })[])
+      .map(({ fotos, ...s }) => ({ ...s, foto: [...(fotos ?? [])].sort((a, b) => a.ordem - b.ordem)[0]?.url ?? null })),
     profissionais: (profissionais.data ?? []) as Profissional[],
     diasAbertos: [...new Set((expedientes.data ?? []).map((e: { dia_semana: number }) => e.dia_semana))],
     ligacoes: (ligacoes.data ?? []) as Ligacao[],
