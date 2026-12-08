@@ -49,9 +49,9 @@ function CorpoPrevia({ t }: { t: TextosSegmento }) {
 interface ContaGotas { open(): Promise<{ sRGBHex: string }> }
 const temContaGotas = typeof window !== 'undefined' && 'EyeDropper' in window;
 
-/** Logo desenhada num canvas: tocar pega a cor exata do ponto. */
-function LogoParaCores({ url, pegando, aoPegar, aoMontar }: {
-  url: string; pegando: Papel | null; aoPegar: (hex: string) => void; aoMontar: (p: Paleta) => void;
+/** Imagem (logo ou foto da capa) desenhada num canvas: tocar pega a cor exata do ponto. */
+function ImagemParaCores({ url, nome, pegando, aoPegar, aoMontar }: {
+  url: string; nome: string; pegando: Papel | null; aoPegar: (hex: string) => void; aoMontar: (p: Paleta) => void;
 }) {
   const tela = useRef<HTMLCanvasElement | null>(null);
   const [problema, setProblema] = useState('');
@@ -68,7 +68,7 @@ function LogoParaCores({ url, pegando, aoPegar, aoMontar }: {
       c.getContext('2d')!.drawImage(img, 0, 0, c.width, c.height);
       setProblema('');
     };
-    img.onerror = () => setProblema('Não consegui abrir a logo para pegar as cores.');
+    img.onerror = () => setProblema(`Não consegui abrir a ${nome} para pegar as cores. Envie a imagem de novo.`);
     img.src = url;
   }, [url]);
 
@@ -78,7 +78,7 @@ function LogoParaCores({ url, pegando, aoPegar, aoMontar }: {
       ctx?.getImageData(0, 0, 1, 1);
       return ctx;
     } catch {
-      setProblema('O navegador não deixou ler as cores desta imagem. Envie a logo de novo.');
+      setProblema(`O navegador não deixou ler as cores desta imagem. Envie a ${nome} de novo.`);
       return null;
     }
   };
@@ -101,12 +101,12 @@ function LogoParaCores({ url, pegando, aoPegar, aoMontar }: {
   return (
     <div className="pp-logo-cores">
       <canvas ref={tela} className={pegando ? 'pegando' : ''} onClick={tocar}
-        aria-label={pegando ? 'Logo: toque no ponto da cor que quer usar' : 'Logo'} />
+        aria-label={pegando ? `${nome}: toque no ponto da cor que quer usar` : nome} />
       <p className="aviso-suave">{pegando
-        ? `Toque na logo para pegar a cor de "${PAPEIS.find((p) => p.papel === pegando)!.nome}".`
-        : 'Para pegar uma cor exata, toque em Pegar da logo ao lado da cor e depois toque na logo.'}</p>
+        ? `Toque na ${nome} para pegar a cor de "${PAPEIS.find((p) => p.papel === pegando)!.nome}".`
+        : `Para pegar uma cor exata, toque em Pegar da imagem ao lado da cor e depois toque na ${nome}.`}</p>
       {problema && <p className="erro" role="alert">{problema}</p>}
-      <button type="button" className="botao secundario" onClick={montar}>Montar cores pela logo</button>
+      <button type="button" className="botao secundario" onClick={montar}>Montar cores pela {nome}</button>
     </div>
   );
 }
@@ -123,7 +123,8 @@ export function AbaAparencia({ negocio }: PropsTela) {
   const [erro, setErro] = useState('');
   const [aviso, setAviso] = useState('');
   const [posicionando, setPosicionando] = useState(false);
-  const logoRef = useRef<HTMLElement | null>(null);
+  const [fonteCores, setFonteCores] = useState<'logo_url' | 'capa_url'>('logo_url');
+  const logoRef = useRef<HTMLDivElement | null>(null);
 
   const carregar = useCallback(async () => {
     const [i, h] = await Promise.all([
@@ -141,6 +142,10 @@ export function AbaAparencia({ negocio }: PropsTela) {
   const paleta = paletaEmUso(id, negocio.tema);
   const avisos = avisosDeContraste(paleta);
   const segmento = segmentoDoTema(negocio.tema);
+  // Cores podem vir da logo ou da foto da capa; com as duas, o dono escolhe
+  const campoCores = id[fonteCores] ? fonteCores : id.logo_url ? 'logo_url' : id.capa_url ? 'capa_url' : null;
+  const imagemCores = campoCores ? id[campoCores] : null;
+  const nomeImagemCores = campoCores === 'capa_url' ? 'foto da capa' : 'logo';
   const textos = textosDoNegocio(negocio.tema, !ehDePedidos(negocio));
   const mudar = (parte: Partial<Identidade>) => { setAviso(''); setConfirmarAviso(false); setId((x) => ({ ...x!, ...parte })); };
   const comCor = (p: Papel, hex: string | null) => ({ [campoDaCor(p)]: hex }) as Partial<Identidade>;
@@ -237,24 +242,32 @@ export function AbaAparencia({ negocio }: PropsTela) {
         </div>
         {posicionando && (
           <p className="pp-alerta" role="status">
-            Arraste a logo e o bloco de textos para onde quiser dentro da capa.{id.capa_url ? ' Arraste a foto para escolher a parte que aparece.' : ''} Depois toque em Salvar aparência.
+            Arraste a logo e o bloco de textos para onde quiser dentro da capa. Depois toque em Salvar aparência.
           </p>
         )}
         <p className="aviso-suave">Prévia da sua página. Só muda para os clientes quando você salvar.</p>
       </div>
 
-      <section className="pp-cartao" ref={logoRef}>
+      <section className="pp-cartao">
         <h2 className="pp-subtitulo">Logo</h2>
         <div className="duas">{imagem('logo_url', 'Logo', 'PNG sem fundo fica melhor')}</div>
-        {id.logo_url && (
-          <LogoParaCores url={id.logo_url} pegando={pegando}
-            aoPegar={(hex) => { if (pegando) { mudarCor(pegando, hex); setPegando(null); } }}
-            aoMontar={(p) => { mudar(Object.fromEntries(PAPEIS.map((x) => [campoDaCor(x.papel), p[x.papel]])) as Partial<Identidade>); setHexDigitado({}); }} />
-        )}
       </section>
 
       <section className="pp-cartao">
         <h2 className="pp-subtitulo">Cores</h2>
+        {imagemCores && (
+          <div className="pp-cores-imagem" ref={(el) => { logoRef.current = el; }}>
+            {id.logo_url && id.capa_url && (
+              <div className="alternar" role="group" aria-label="Pegar cores de qual imagem">
+                <button type="button" aria-pressed={campoCores === 'logo_url'} onClick={() => setFonteCores('logo_url')}>Da logo</button>
+                <button type="button" aria-pressed={campoCores === 'capa_url'} onClick={() => setFonteCores('capa_url')}>Da foto da capa</button>
+              </div>
+            )}
+            <ImagemParaCores key={imagemCores} url={imagemCores} nome={nomeImagemCores} pegando={pegando}
+              aoPegar={(hex) => { if (pegando) { mudarCor(pegando, hex); setPegando(null); } }}
+              aoMontar={(p) => { mudar(Object.fromEntries(PAPEIS.map((x) => [campoDaCor(x.papel), p[x.papel]])) as Partial<Identidade>); setHexDigitado({}); }} />
+          </div>
+        )}
         <div className="pp-cores">
           {PAPEIS.map(({ papel, nome, ajuda }) => {
             const valor = paleta[papel];
@@ -272,10 +285,10 @@ export function AbaAparencia({ negocio }: PropsTela) {
                   }}
                   onBlur={() => setHexDigitado((h) => ({ ...h, [papel]: undefined }))} />
                 <div className="pp-cor-acoes">
-                  {id.logo_url && (
+                  {imagemCores && (
                     <button type="button" className="pp-acao" aria-pressed={pegando === papel}
                       onClick={() => { setPegando(pegando === papel ? null : papel); if (pegando !== papel) logoRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }); }}>
-                      {pegando === papel ? 'Toque na logo' : 'Pegar da logo'}
+                      {pegando === papel ? `Toque na ${nomeImagemCores}` : 'Pegar da imagem'}
                     </button>
                   )}
                   {temContaGotas && (
@@ -290,8 +303,8 @@ export function AbaAparencia({ negocio }: PropsTela) {
           })}
         </div>
         {avisos.length > 0 && <div className="pp-alerta" role="status">{avisos.map((a) => <p key={a}>{a}</p>)}</div>}
-        {!id.logo_url && <p className="aviso-suave">Envie a logo para pegar as cores direto dela.</p>}
-        {!temContaGotas && <p className="aviso-suave">O conta-gotas da tela só existe no Chrome do computador. No celular, use Pegar da logo.</p>}
+        {!imagemCores && <p className="aviso-suave">Envie a logo ou a foto da capa para pegar as cores direto delas.</p>}
+        {!temContaGotas && <p className="aviso-suave">O conta-gotas da tela só existe no Chrome do computador. No celular, use Pegar da imagem.</p>}
       </section>
 
       <section className="pp-cartao">

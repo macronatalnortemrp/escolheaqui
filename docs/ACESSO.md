@@ -80,8 +80,11 @@ Quando só uma pessoa atende, o cliente não precisa escolher e o nome dela entr
 
 **Ajustes**
    - **Aparência**: a identidade visual do cliente, guardada na tabela `identidades` (uma linha por negócio).
-     - **Logo**: depois de enviada, aparece grande para pegar cores. **Montar cores pela logo** sugere as 5 cores;
-       **Pegar da logo** ao lado de cada cor + um toque na logo pega a cor exata daquele ponto.
+     - **Cores pela imagem**: com logo ou foto da capa enviada, a imagem aparece em Cores (com as duas, escolha
+       "Da logo" ou "Da foto da capa"). **Montar cores pela logo/foto** sugere as 5 cores; **Pegar da imagem** ao lado
+       de cada cor + um toque na imagem pega a cor exata daquele ponto.
+     - **Posicionar logo e textos**: na prévia, arraste a logo e o bloco de informações dentro da capa e salve.
+       A foto da capa aparece sempre inteira (a capa segue a proporção da foto).
      - **5 cores**: fundo da página, cartões, texto, botões e destaques, detalhes. Dá para escolher na paleta,
        digitar o código (#7A4E2D) ou usar o conta-gotas da tela (só no Chrome do computador). **Usar do tema** volta à cor padrão.
        A cor do texto dos botões é escolhida sozinha, e o painel avisa antes de salvar cores que ficam difíceis de ler.

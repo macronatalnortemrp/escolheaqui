@@ -56,16 +56,10 @@ export function arrastarPeca(inicio: Ponto, dx: number, dy: number, area: { w: n
 }
 
 /**
- * Foto arrastada: a imagem cobre a capa (cover), então só sobra para mexer o que passa da capa.
- * Arrastar para a direita mostra mais da esquerda da foto, por isso o sinal invertido.
+ * Proporção da capa (largura / altura) para uma foto: a da própria foto, limitada entre 4 x 5 e 16 x 9.
+ * Fora desses limites a foto aparece inteira com uma cópia desfocada preenchendo o resto. 0 = sem foto.
  */
-export function arrastarFoto(inicio: Ponto, dx: number, dy: number, capa: { w: number; h: number }, foto: { w: number; h: number }): Ponto {
-  if (!foto.w || !foto.h || !capa.w || !capa.h) return inicio;
-  const escala = Math.max(capa.w / foto.w, capa.h / foto.h);
-  const sobraX = foto.w * escala - capa.w;
-  const sobraY = foto.h * escala - capa.h;
-  return {
-    x: sobraX > 0.5 ? limitar(inicio.x - (dx / sobraX) * 100) : inicio.x,
-    y: sobraY > 0.5 ? limitar(inicio.y - (dy / sobraY) * 100) : inicio.y,
-  };
+export function proporcaoDaCapa(w: number, h: number): number {
+  if (!w || !h) return 0;
+  return Math.round(Math.min(16 / 9, Math.max(4 / 5, w / h)) * 1000) / 1000;
 }

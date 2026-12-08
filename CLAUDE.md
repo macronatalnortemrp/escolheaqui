@@ -58,7 +58,7 @@ scripts/testar-banco.sh      sobe Postgres local, aplica migrações e roda os t
 - Entrega em `negocios.entrega` (jsonb: retirada, entrega, taxa padrão, taxas por bairro, tempo); Pix copia e cola montado no navegador com chave, nome e cidade.
 - Negócio desativado (status `desativado`, com `desativado_em`): cliente que saiu; página fora do ar, some da lista principal da plataforma, dados guardados para reativar.
 - Textos que mudam por segmento (frase da capa, título da lista, botão, itens de exemplo da prévia) ficam só em `src/lib/segmentos.ts`.
-- Capa com proporção fixa (6 x 5, no máximo 65% da altura da tela); logo, bloco de informações e enquadramento da foto arrastáveis no painel, salvos em % em `identidades.capa_layout`; o título diminui sozinho se não couber.
+- Capa: a foto nunca é cortada (a capa segue a proporção da foto, entre 4 x 5 e 16 x 9, e o que sobra é a própria foto desfocada); sem foto, 6 x 5; no máximo 65% da altura da tela. Logo e bloco de informações arrastáveis no painel, salvos em % em `identidades.capa_layout`; o título diminui sozinho se não couber. Cores podem ser pegas da logo ou da foto da capa.
 - Design premium e sem "cara de IA", mobile first e bom no desktop; infraestrutura 100% gratuita.
 
 ## Convenções

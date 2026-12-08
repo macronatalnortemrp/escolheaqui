@@ -3,13 +3,12 @@ body { margin: 0; }
 .pagina { max-width: 480px; margin: 0 auto; min-height: 100dvh; background: var(--fundo); color: var(--tinta); padding-bottom: 120px; }
 .conteudo { padding: 16px 20px 0; display: flex; flex-direction: column; gap: 18px; }
 
-/* Capa: proporção fixa (6 x 5) e no máximo 65% da altura da tela. Logo e informações ficam soltas dentro da
+/* Capa: 6 x 5 sem foto; com foto, a proporção da foto (entre 4 x 5 e 16 x 9); no máximo 65% da altura da tela. Logo e informações ficam soltas dentro da
    área (posição em % salva em identidades.capa_layout); os tamanhos usam cqw para a prévia do painel ficar igual. */
 .capa {
   background: var(--capa); color: var(--capa-texto);
   position: relative; isolation: isolate; overflow: hidden; container-type: inline-size;
-  aspect-ratio: 6 / 5; max-height: 65svh; min-height: 260px;
-  background-size: cover; background-position: center;
+  aspect-ratio: 6 / 5; max-height: 65svh; min-height: 220px;
   --tamanho-capa: clamp(30px, 13cqw, 72px); --ajuste: 1;
 }
 [data-tema='beleza'] .capa { margin: 10px 10px 0; border-radius: 28px; --tamanho-capa: clamp(28px, 11cqw, 50px); }
@@ -25,6 +24,10 @@ body { margin: 0; }
 .capa.com-foto { color: #FFFFFF; }
 .capa:not(.com-foto) { box-shadow: inset 0 0 0 1px var(--detalhe, transparent); }
 .capa.com-foto::before { content: ''; position: absolute; inset: 0; z-index: -1; background: #120A0E; opacity: var(--escurecer, .45); }
+/* A foto inteira (contain) por cima de uma cópia dela desfocada: nunca corta, nunca deixa faixa vazia */
+.capa-foto, .capa-foto-fundo { position: absolute; inset: 0; background-image: var(--foto); background-position: center; background-repeat: no-repeat; }
+.capa-foto { z-index: -2; background-size: contain; }
+.capa-foto-fundo { z-index: -3; background-size: cover; filter: blur(22px) saturate(1.1); transform: scale(1.15); }
 .capa.com-foto .capa-sub { opacity: .92; }
 .capa-logo { display: block; max-width: 62cqw; max-height: 28cqw; width: auto; height: auto; object-fit: contain; }
 .capa-nome-pequeno { font-size: clamp(11px, 3.4cqw, 15px); font-weight: 600; letter-spacing: .02em; }
