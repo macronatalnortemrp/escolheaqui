@@ -24,7 +24,7 @@ src/temas/temas.css          variáveis CSS dos 4 temas (data-tema)
 src/paginas/                 Agendamento e Loja (públicas), Entrar, Convite, Plataforma (admin), Painel (dono)
 src/paginas/painel/          abas do painel: Agenda, Serviços, Equipe (agendamento); Pedidos, Produtos/Cardápio, Entrega e pagamento (pedidos);
                              Faturamento, Ajustes, Aparência, Mensagens, Meu negócio
-supabase/migrations/         0001 a 0011, aplicadas em ordem
+supabase/migrations/         0001 a 0012, aplicadas em ordem
 supabase/seed.sql            segmentos e itens-modelo
 supabase/functions/convite/  cria a conta do dono a partir do convite
 supabase/functions/senha/    admin gera link de senha nova para o dono (mandado pelo WhatsApp)
@@ -57,6 +57,8 @@ scripts/testar-banco.sh      sobe Postgres local, aplica migrações e roda os t
 - Pedidos: sacola guardada no aparelho (`localStorage`), preço final do banco; o pedido guarda o id da variação e cancelar devolve o estoque (pedido cancelado não volta).
 - Entrega em `negocios.entrega` (jsonb: retirada, entrega, taxa padrão, taxas por bairro, tempo); Pix copia e cola montado no navegador com chave, nome e cidade.
 - Negócio desativado (status `desativado`, com `desativado_em`): cliente que saiu; página fora do ar, some da lista principal da plataforma, dados guardados para reativar.
+- Textos que mudam por segmento (frase da capa, título da lista, botão, itens de exemplo da prévia) ficam só em `src/lib/segmentos.ts`.
+- Capa com proporção fixa (6 x 5, no máximo 65% da altura da tela); logo, bloco de informações e enquadramento da foto arrastáveis no painel, salvos em % em `identidades.capa_layout`; o título diminui sozinho se não couber.
 - Design premium e sem "cara de IA", mobile first e bom no desktop; infraestrutura 100% gratuita.
 
 ## Convenções

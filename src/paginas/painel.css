@@ -164,7 +164,10 @@
 .pp-mini .capa.previa { margin: 0; }
 .pp-mini-corpo { display: flex; flex-direction: column; gap: 8px; padding: 14px 4px 6px; }
 .pp-mini-corpo .secao-titulo { margin: 0; font-size: 26px; }
-.pp-mini-corpo .servico { pointer-events: none; }
+.pp-mini-corpo .servico, .pp-mini-corpo .produto { pointer-events: none; }
+.pp-mini-corpo .produtos.grade .sem-foto { font-size: 36px; }
+.pp-posicionar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.pp-posicionar .botao { width: auto; padding-inline: 18px; }
 .pp-mini-botao { min-height: 48px; border-radius: 24px; background: var(--acento); color: var(--acento-texto); display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 15px; }
 
 .pp-logo-cores { display: flex; flex-direction: column; gap: 8px; }

@@ -9,13 +9,42 @@ import {
   CAMPOS_IDENTIDADE, campoDaCor, carregarFontesDaIdentidade, estiloDaIdentidade, identidadeVazia, paletaEmUso, type Identidade,
 } from '../../lib/identidade.ts';
 import { segmentoDoTema } from '../../lib/fontes.ts';
+import { amostraDeTexto, textosDoNegocio, type TextosSegmento } from '../../lib/segmentos.ts';
+import { layoutParaSalvar } from '../../lib/capa.ts';
 import { Capa } from '../../componentes/Capa.tsx';
 import { SeletorFonte } from '../../componentes/SeletorFonte.tsx';
-import type { PropsTela } from './tipos.ts';
+import { ehDePedidos, type PropsTela } from './tipos.ts';
 
 type Imagem = 'logo_url' | 'capa_url' | 'textura_url';
 const TAMANHO: Record<Imagem, number> = { logo_url: 512, capa_url: 1600, textura_url: 1600 };
 const NOME_ARQUIVO: Record<Imagem, string> = { logo_url: 'logo', capa_url: 'capa', textura_url: 'textura' };
+
+/** O corpo da prévia: lista de exemplo do jeito que a página do segmento mostra. */
+function CorpoPrevia({ t }: { t: TextosSegmento }) {
+  return (
+    <div className="pp-mini-corpo" aria-hidden="true">
+      <p className="titulo secao-titulo">{t.tituloLista}</p>
+      {t.lista === 'servicos' && t.exemplos.map((e, i) => (
+        <span key={e.nome} className="servico" aria-pressed={i === 1}><span className="servico-nome">{e.nome}<small>{e.detalhe}</small></span><strong>{e.preco}</strong></span>
+      ))}
+      {t.lista === 'linhas' && (
+        <div className="produtos lista">
+          {t.exemplos.map((e) => (
+            <span key={e.nome} className="produto"><span className="produto-texto"><span className="produto-nome">{e.nome}</span><small>{e.detalhe}</small><span className="preco"><strong>{e.preco}</strong></span></span></span>
+          ))}
+        </div>
+      )}
+      {t.lista === 'grade' && (
+        <div className="produtos grade">
+          {t.exemplos.map((e) => (
+            <span key={e.nome} className="produto"><span className="sem-foto">{e.nome.slice(0, 1)}</span><span className="produto-texto"><span className="produto-nome">{e.nome}</span><span className="preco"><strong>{e.preco}</strong></span></span></span>
+          ))}
+        </div>
+      )}
+      <span className="pp-mini-botao">{t.acao}</span>
+    </div>
+  );
+}
 
 interface ContaGotas { open(): Promise<{ sRGBHex: string }> }
 const temContaGotas = typeof window !== 'undefined' && 'EyeDropper' in window;
@@ -93,6 +122,7 @@ export function AbaAparencia({ negocio }: PropsTela) {
   const [salvando, setSalvando] = useState(false);
   const [erro, setErro] = useState('');
   const [aviso, setAviso] = useState('');
+  const [posicionando, setPosicionando] = useState(false);
   const logoRef = useRef<HTMLElement | null>(null);
 
   const carregar = useCallback(async () => {
@@ -111,6 +141,7 @@ export function AbaAparencia({ negocio }: PropsTela) {
   const paleta = paletaEmUso(id, negocio.tema);
   const avisos = avisosDeContraste(paleta);
   const segmento = segmentoDoTema(negocio.tema);
+  const textos = textosDoNegocio(negocio.tema, !ehDePedidos(negocio));
   const mudar = (parte: Partial<Identidade>) => { setAviso(''); setConfirmarAviso(false); setId((x) => ({ ...x!, ...parte })); };
   const comCor = (p: Papel, hex: string | null) => ({ [campoDaCor(p)]: hex }) as Partial<Identidade>;
   const mudarCor = (p: Papel, hex: string | null) => { mudar(comCor(p, hex)); setHexDigitado((h) => ({ ...h, [p]: undefined })); };
@@ -147,7 +178,7 @@ export function AbaAparencia({ negocio }: PropsTela) {
     setErro(''); setAviso('');
     if (avisos.length && !confirmarAviso) { setConfirmarAviso(true); return; }
     setSalvando(true);
-    const dados = { ...id!, frase: id!.frase?.trim() || null, subtitulo: id!.subtitulo?.trim() || null };
+    const dados = { ...id!, frase: id!.frase?.trim() || null, subtitulo: id!.subtitulo?.trim() || null, capa_layout: layoutParaSalvar(id!.capa_layout) };
     const { data, error } = await supabase.from('identidades').upsert(dados, { onConflict: 'negocio_id' }).select(CAMPOS_IDENTIDADE).single();
     setSalvando(false);
     if (error || !data) return setErro('Não foi possível salvar. Tente de novo.');
@@ -157,7 +188,7 @@ export function AbaAparencia({ negocio }: PropsTela) {
     const emUso = [salva.logo_url, salva.capa_url, salva.textura_url].join(' ');
     const sobras = enviadas.filter((c) => !emUso.includes(c));
     if (sobras.length) void supabase.storage.from('midia').remove(sobras);
-    setEnviadas([]); setConfirmarAviso(false); setPegando(null);
+    setEnviadas([]); setConfirmarAviso(false); setPegando(null); setPosicionando(false);
     setId(salva);
     void supabase.from('identidades_historico').select('id', { count: 'exact', head: true }).eq('negocio_id', negocio.id)
       .then(({ count }) => setVersoes(count ?? 0));
@@ -192,14 +223,23 @@ export function AbaAparencia({ negocio }: PropsTela) {
     <>
       <div className="pp-previa">
         <div data-tema={negocio.tema} className={`pp-mini${id.textura_url ? ' com-textura' : ''}`} style={estiloDaIdentidade(id, negocio.tema)}>
-          <Capa previa nome={negocio.nome} identidade={id} endereco={negocio.endereco} tituloPadrao="Escolha seu horário" />
-          <div className="pp-mini-corpo">
-            <p className="titulo secao-titulo">Serviços</p>
-            <span className="servico" aria-hidden="true"><span className="servico-nome">Manicure<small>40 min</small></span><strong>R$ 35,00</strong></span>
-            <span className="servico" aria-pressed="true" aria-hidden="true"><span className="servico-nome">Manicure + Pedicure<small>1h30</small></span><strong>R$ 60,00</strong></span>
-            <span className="pp-mini-botao" aria-hidden="true">Escolher horário</span>
-          </div>
+          <Capa previa nome={negocio.nome} identidade={id} endereco={negocio.endereco} tituloPadrao={textos.frase}
+            editando={posicionando} aoMudarLayout={(l) => mudar({ capa_layout: l })} />
+          <CorpoPrevia t={textos} />
         </div>
+        <div className="pp-posicionar">
+          <button type="button" className="botao secundario" aria-pressed={posicionando} onClick={() => setPosicionando(!posicionando)}>
+            {posicionando ? 'Pronto' : 'Posicionar logo e textos'}
+          </button>
+          {layoutParaSalvar(id.capa_layout) && (
+            <button type="button" className="pp-link-botao" onClick={() => mudar({ capa_layout: null })}>Voltar ao padrão</button>
+          )}
+        </div>
+        {posicionando && (
+          <p className="pp-alerta" role="status">
+            Arraste a logo e o bloco de textos para onde quiser dentro da capa.{id.capa_url ? ' Arraste a foto para escolher a parte que aparece.' : ''} Depois toque em Salvar aparência.
+          </p>
+        )}
         <p className="aviso-suave">Prévia da sua página. Só muda para os clientes quando você salvar.</p>
       </div>
 
@@ -259,7 +299,7 @@ export function AbaAparencia({ negocio }: PropsTela) {
         <SeletorFonte rotulo="Fonte do título" tipo="titulo" valor={id.fonte_titulo} segmento={segmento}
           amostra={(id.frase || negocio.nome).slice(0, 22)} aoEscolher={(f) => mudar({ fonte_titulo: f })} />
         <SeletorFonte rotulo="Fonte do texto" tipo="texto" valor={id.fonte_texto} segmento={segmento}
-          amostra="Manicure + Pedicure  R$ 60,00" aoEscolher={(f) => mudar({ fonte_texto: f })} />
+          amostra={amostraDeTexto(textos)} aoEscolher={(f) => mudar({ fonte_texto: f })} />
       </section>
 
       <section className="pp-cartao">
@@ -278,7 +318,7 @@ export function AbaAparencia({ negocio }: PropsTela) {
 
       <section className="pp-cartao">
         <label className="campo">Frase de capa
-          <input value={id.frase ?? ''} onChange={(e) => mudar({ frase: e.target.value })} placeholder="Escolha seu horário" maxLength={60} />
+          <input value={id.frase ?? ''} onChange={(e) => mudar({ frase: e.target.value })} placeholder={textos.frase} maxLength={60} />
         </label>
         <label className="campo">Texto abaixo da frase
           <input value={id.subtitulo ?? ''} onChange={(e) => mudar({ subtitulo: e.target.value })} placeholder="Opcional" maxLength={120} />

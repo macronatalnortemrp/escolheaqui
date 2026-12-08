@@ -11,6 +11,7 @@ import { Escolha } from '../componentes/Escolha.tsx';
 import { BarraFlutuante } from '../componentes/BarraFlutuante.tsx';
 import { CartaoHorario } from '../componentes/Talao.tsx';
 import { Capa } from '../componentes/Capa.tsx';
+import { textosDoNegocio } from '../lib/segmentos.ts';
 
 type Etapa = 'servicos' | 'horario' | 'dados' | 'reservado';
 
@@ -127,7 +128,7 @@ export function Agendamento({ dados }: { dados: DadosAgenda }) {
   if (etapa === 'servicos') {
     return (
       <div className="pagina">
-        <Capa nome={negocio.nome} identidade={dados.identidade} endereco={negocio.endereco} tituloPadrao="Escolha seu horário" />
+        <Capa nome={negocio.nome} identidade={dados.identidade} endereco={negocio.endereco} tituloPadrao={textosDoNegocio(negocio.tema, true).frase} />
         <div className="conteudo">
           {atendeEmCasa && (
             <div className="alternar" role="group" aria-label="Onde">

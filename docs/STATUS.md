@@ -31,6 +31,10 @@
 - As migrações 0008 (pedidos) e 0009 (desativar negócio) já estão aplicadas no Supabase.
 - Plataforma: botão Desativar e filtro Desativados (cliente que saiu, dados guardados, Reativar).
 
+- Aparência por segmento (PR desta leva): prévia, exemplo de fonte e frase padrão seguem o segmento; logo, bloco de
+  informações e foto da capa arrastáveis; capa com proporção fixa. Antes do merge: aplicar a migração 0012 (`capa_layout`),
+  senão a página pública fica sem a identidade visual até a migração entrar.
+
 ## Problemas conhecidos
 - Os dois últimos deploys (identidade visual e faturamento) não foram conferidos no painel da Cloudflare
   (o navegador estava fora); o envio ao GitHub foi feito.

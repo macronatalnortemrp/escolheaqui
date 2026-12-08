@@ -216,3 +216,33 @@ test('períodos do faturamento', () => {
   assert.equal(variacao(150, 100), 50);
   assert.equal(variacao(80, 0), null);
 });
+
+import { textosDoNegocio, amostraDeTexto } from './segmentos.ts';
+import { arrastarFoto, arrastarPeca, layoutEmUso, layoutParaSalvar } from './capa.ts';
+
+test('textos da página seguem o segmento', () => {
+  assert.equal(textosDoNegocio('comida', false).frase, 'Faça seu pedido');
+  assert.equal(textosDoNegocio('comida', false).acao, 'Ver pedido');
+  assert.equal(textosDoNegocio('moda', false).frase, 'Escolha suas peças');
+  assert.equal(textosDoNegocio('barbearia', true).frase, 'Escolha seu horário');
+  assert.equal(textosDoNegocio('barbearia', true).exemplos[0].nome, 'Corte');
+  assert.equal(textosDoNegocio('beleza', true).exemplos[0].nome, 'Manicure');
+  assert.ok(!amostraDeTexto(textosDoNegocio('comida', false)).includes('Manicure'));
+});
+
+test('posição na capa: padrão, limites e o que vai para o banco', () => {
+  assert.deepEqual(layoutEmUso(null).info, { x: 0, y: 100 });
+  assert.deepEqual(layoutEmUso({ logo: { x: 140, y: -3 }, info: 'lixo' }).logo, { x: 100, y: 0 });
+  assert.deepEqual(layoutEmUso({ info: 'lixo' }).info, { x: 0, y: 100 });
+  assert.equal(layoutParaSalvar({ logo: { x: 0, y: 0 }, foto: { x: 50, y: 50 } }), null);
+  assert.deepEqual(layoutParaSalvar({ logo: { x: 50, y: 0 } }), { logo: { x: 50, y: 0 } });
+});
+
+test('arrastar logo e foto', () => {
+  // área de 300 e peça de 100: sobram 200; andar 100 px = 50%
+  assert.deepEqual(arrastarPeca({ x: 0, y: 0 }, 100, 1000, { w: 300, h: 200 }, { w: 100, h: 50 }), { x: 50, y: 100 });
+  // peça do tamanho da área não mexe
+  assert.deepEqual(arrastarPeca({ x: 0, y: 0 }, 100, 0, { w: 300, h: 200 }, { w: 300, h: 50 }).x, 0);
+  // foto 2000x1000 numa capa 300x250: escala 0,25 -> 500 de largura, sobram 200; arrastar 100 px para a direita = -50%
+  assert.deepEqual(arrastarFoto({ x: 50, y: 50 }, 100, 40, { w: 300, h: 250 }, { w: 2000, h: 1000 }), { x: 0, y: 50 });
+});
