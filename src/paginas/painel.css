@@ -328,3 +328,10 @@
 /* Cores pela imagem: logo ou foto da capa */
 .pp-cores-imagem { display: flex; flex-direction: column; gap: 10px; margin-bottom: 14px; }
 .pp-cores-imagem .alternar { --superficie: #F4F4F2; --linha: #DEDED9; --tinta: #1A1D21; --fundo: #FFFFFF; }
+
+/* Foto de exemplo do serviço */
+.pp-foto-servico { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
+.pp-foto-servico-linha { display: flex; align-items: center; gap: 12px; }
+.pp-enviar-foto { position: relative; cursor: pointer; display: inline-flex; min-height: 40px; padding: 0 14px; }
+.pp-enviar-foto input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.pp-enviar-foto:focus-within { outline: 2px solid #2340D6; outline-offset: 2px; }

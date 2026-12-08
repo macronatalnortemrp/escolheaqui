@@ -1,7 +1,9 @@
-// Serviços: nome, preço, duração, ligado ou desligado. Desligar esconde da página sem apagar o histórico.
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+// Serviços: nome, preço, duração, foto de exemplo (opcional), ligado ou desligado.
+// Desligar esconde da página sem apagar o histórico. Sem foto, o serviço aparece na página como sempre.
+import { useCallback, useEffect, useState, type ChangeEvent, type FormEvent } from 'react';
 import { supabase } from '../../lib/supabase.ts';
 import { brl } from '../../lib/formatar.ts';
+import { reduzirImagem } from '../../lib/imagem.ts';
 import { centavosParaCampo, erroAmigavel, paraCentavos } from '../../lib/painel.ts';
 import type { NegocioPainel } from './tipos.ts';
 
@@ -13,6 +15,67 @@ interface Servico {
   duracao_min: number;
   ativo: boolean;
   ordem: number;
+  fotos: { id: string; url: string }[];
+}
+
+const caminhoDaUrl = (url: string) => decodeURIComponent(url.split('/object/public/midia/')[1] ?? '');
+
+/** Uma foto de exemplo por serviço (tabela fotos). Trocar apaga a anterior, inclusive do Storage. */
+function FotoServico({ negocioId, servico, aoMudar }: { negocioId: string; servico: Servico; aoMudar: () => void }) {
+  const [enviando, setEnviando] = useState(false);
+  const [erro, setErro] = useState('');
+  const atual = servico.fotos[0];
+
+  async function apagarAntigas() {
+    if (!servico.fotos.length) return;
+    await supabase.from('fotos').delete().in('id', servico.fotos.map((f) => f.id));
+    const caminhos = servico.fotos.map((f) => caminhoDaUrl(f.url)).filter(Boolean);
+    if (caminhos.length) void supabase.storage.from('midia').remove(caminhos);
+  }
+
+  async function subir(e: ChangeEvent<HTMLInputElement>) {
+    const arquivo = e.target.files?.[0];
+    e.target.value = '';
+    if (!arquivo) return;
+    setErro(''); setEnviando(true);
+    try {
+      const blob = await reduzirImagem(arquivo, 1200, 0.82);
+      const caminho = `${negocioId}/servicos/${servico.id}-${Date.now()}.${blob.type === 'image/webp' ? 'webp' : 'jpg'}`;
+      const { error } = await supabase.storage.from('midia').upload(caminho, blob, { contentType: blob.type, cacheControl: '31536000', upsert: false });
+      if (error) throw error;
+      const url = supabase.storage.from('midia').getPublicUrl(caminho).data.publicUrl;
+      await apagarAntigas();
+      const ins = await supabase.from('fotos').insert({ negocio_id: negocioId, item_id: servico.id, url, ordem: 0 });
+      if (ins.error) { void supabase.storage.from('midia').remove([caminho]); throw ins.error; }
+    } catch (falha) {
+      const msg = falha instanceof Error ? falha.message : '';
+      setErro(/IMAGEM|NAO_E/.test(msg) ? 'Não consegui abrir essa imagem. Use uma foto JPG ou PNG.' : 'Não foi possível enviar a foto. Confira a internet e tente de novo.');
+    }
+    setEnviando(false);
+    aoMudar();
+  }
+
+  async function tirar() {
+    setErro('');
+    await apagarAntigas();
+    aoMudar();
+  }
+
+  return (
+    <div className="pp-foto-servico">
+      <span className="aviso-suave">Foto de exemplo (opcional)</span>
+      <div className="pp-foto-servico-linha">
+        {atual ? <img src={atual.url} alt="" className="pp-miniatura" /> : <span className="pp-miniatura vazia" aria-hidden="true">+</span>}
+        <label className="pp-acao pp-enviar-foto">
+          <input type="file" accept="image/*" onChange={subir} disabled={enviando} />
+          {enviando ? 'Enviando…' : atual ? 'Trocar foto' : 'Pôr foto'}
+        </label>
+        {atual && !enviando && <button type="button" className="pp-link-botao" onClick={tirar}>Tirar</button>}
+      </div>
+      <p className="aviso-suave">Aparece pequena ao lado do serviço; o cliente toca para ver grande. Sem foto, fica como está.</p>
+      {erro && <p className="erro" role="alert">{erro}</p>}
+    </div>
+  );
 }
 
 const DURACOES = [15, 20, 30, 40, 45, 50, 60, 75, 90, 105, 120, 150, 180, 240];
@@ -76,11 +139,12 @@ export function AbaServicos({ negocio }: { negocio: NegocioPainel }) {
   const carregar = useCallback(async () => {
     const { data, error } = await supabase
       .from('itens')
-      .select('id, nome, descricao, preco_centavos, duracao_min, ativo, ordem')
+      .select('id, nome, descricao, preco_centavos, duracao_min, ativo, ordem, fotos(id, url, ordem)')
       .eq('negocio_id', negocio.id).eq('tipo', 'servico')
       .order('ordem').order('nome');
     if (error) return setErro('Não foi possível carregar os serviços.');
-    setServicos((data ?? []) as Servico[]);
+    setServicos(((data ?? []) as (Servico & { fotos: { id: string; url: string; ordem: number }[] })[])
+      .map((s) => ({ ...s, fotos: [...(s.fotos ?? [])].sort((a, b) => a.ordem - b.ordem) })));
   }, [negocio.id]);
 
   useEffect(() => { void carregar(); }, [carregar]);
@@ -105,6 +169,8 @@ export function AbaServicos({ negocio }: { negocio: NegocioPainel }) {
         {servicos?.map((s) => (
           <li key={s.id} className={`pp-item${s.ativo ? '' : ' desligado'}`}>
             {editando === s.id ? (
+              <>
+              <FotoServico negocioId={negocio.id} servico={s} aoMudar={() => void carregar()} />
               <CamposServico
                 rotulo="Salvar serviço"
                 inicial={{ nome: s.nome, descricao: s.descricao ?? '', preco: centavosParaCampo(s.preco_centavos), duracao: s.duracao_min }}
@@ -115,9 +181,11 @@ export function AbaServicos({ negocio }: { negocio: NegocioPainel }) {
                   setEditando(null); void carregar(); return null;
                 }}
               />
+              </>
             ) : (
               <>
                 <div className="pp-item-topo">
+                  {s.fotos[0] && <img src={s.fotos[0].url} alt="" className="pp-miniatura" />}
                   <span className="pp-item-nome">{s.nome}<small>{duracaoTexto(s.duracao_min)}{s.descricao ? ` · ${s.descricao}` : ''}</small></span>
                   <strong className="pp-preco">{brl(s.preco_centavos)}</strong>
                 </div>
@@ -147,6 +215,7 @@ export function AbaServicos({ negocio }: { negocio: NegocioPainel }) {
               setCriando(false); void carregar(); return null;
             }}
           />
+          <p className="aviso-suave">Para pôr uma foto de exemplo, crie o serviço e toque em Editar.</p>
         </section>
       ) : (
         <button type="button" className="botao secundario" onClick={() => { setCriando(true); setEditando(null); }}>Novo serviço</button>
