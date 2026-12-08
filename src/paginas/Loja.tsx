@@ -14,6 +14,7 @@ import {
 } from '../lib/sacola.ts';
 import { BarraFlutuante } from '../componentes/BarraFlutuante.tsx';
 import { Capa } from '../componentes/Capa.tsx';
+import { textosDoNegocio } from '../lib/segmentos.ts';
 import { Escolha } from '../componentes/Escolha.tsx';
 import { GrupoOpcoes } from '../componentes/GrupoOpcoes.tsx';
 import { Quantidade } from '../componentes/Quantidade.tsx';
@@ -494,7 +495,7 @@ export function Loja({ dados }: { dados: DadosLoja }) {
   // ---------------------------------------------------------------- catálogo
   return (
     <div className="pagina">
-      <Capa nome={negocio.nome} identidade={dados.identidade} endereco={negocio.endereco} tituloPadrao={comida ? 'Faça seu pedido' : 'Escolha suas peças'} />
+      <Capa nome={negocio.nome} identidade={dados.identidade} endereco={negocio.endereco} tituloPadrao={textosDoNegocio(negocio.tema, false).frase} />
       <div className="conteudo">
         {(entregaCfg.entrega || entregaCfg.retirada) && (
           <ul className="info-entrega">

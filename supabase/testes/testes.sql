@@ -302,6 +302,10 @@ select testes.confere((select cor_fundo from identidades where negocio_id = (sel
 select testes.espera_erro($$update identidades set cor_fundo = 'marrom' where negocio_id = (select valor::uuid from testes.ids where chave = 'mani')$$, 'cor_fundo_check');
 select testes.espera_erro($$insert into identidades (negocio_id) values ((select id from negocios where slug = 'chapa-quente'))$$, 'row-level security');
 select testes.espera_erro($$select desfazer_identidade((select id from negocios where slug = 'chapa-quente'))$$, 'SEM_PERMISSAO');
+update identidades set capa_layout = '{"logo": {"x": 50, "y": 0}}' where negocio_id = (select valor::uuid from testes.ids where chave = 'mani');
+update identidades set capa_layout = '{"logo": {"x": 100, "y": 20}}' where negocio_id = (select valor::uuid from testes.ids where chave = 'mani');
+select testes.confere((desfazer_identidade((select valor::uuid from testes.ids where chave = 'mani'))->'capa_layout'->'logo'->>'x') = '50', 'desfazer volta a posição da logo');
+select testes.espera_erro($$update identidades set capa_layout = '[1, 2]' where negocio_id = (select valor::uuid from testes.ids where chave = 'mani')$$, 'capa_layout_check');
 select testes.confere((select count(*) from plataforma_config) = 1, 'dono lê o WhatsApp de suporte');
 update plataforma_config set whatsapp_suporte = '5584900000000';
 select testes.confere((select whatsapp_suporte from plataforma_config) is null, 'dono não muda o WhatsApp de suporte');

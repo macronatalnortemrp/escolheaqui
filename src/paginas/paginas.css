@@ -3,28 +3,38 @@ body { margin: 0; }
 .pagina { max-width: 480px; margin: 0 auto; min-height: 100dvh; background: var(--fundo); color: var(--tinta); padding-bottom: 120px; }
 .conteudo { padding: 16px 20px 0; display: flex; flex-direction: column; gap: 18px; }
 
+/* Capa: proporção fixa (6 x 5) e no máximo 65% da altura da tela. Logo e informações ficam soltas dentro da
+   área (posição em % salva em identidades.capa_layout); os tamanhos usam cqw para a prévia do painel ficar igual. */
 .capa {
   background: var(--capa); color: var(--capa-texto);
-  padding: calc(20px + env(safe-area-inset-top)) 20px 26px; min-height: 300px;
-  display: flex; flex-direction: column; justify-content: space-between; gap: 16px;
+  position: relative; isolation: isolate; overflow: hidden; container-type: inline-size;
+  aspect-ratio: 6 / 5; max-height: 65svh; min-height: 260px;
+  background-size: cover; background-position: center;
+  --tamanho-capa: clamp(30px, 13cqw, 72px); --ajuste: 1;
 }
-[data-tema='beleza'] .capa { margin: 10px 10px 0; border-radius: 28px; }
-.capa-nome { font-family: var(--fonte-titulo); font-size: 22px; }
-.capa-titulo { font-size: clamp(44px, 14vw, 72px); }
-[data-tema='beleza'] .capa-titulo { font-size: clamp(36px, 11vw, 50px); }
-.capa { position: relative; isolation: isolate; background-size: cover; background-position: center; overflow: hidden; }
-.capa-textos { display: flex; flex-direction: column; gap: 6px; }
-.capa .capa-titulo { font-size: calc(var(--tamanho-capa, clamp(44px, 14vw, 72px)) * var(--escala, 1)); overflow-wrap: anywhere; }
-[data-tema='beleza'] .capa { --tamanho-capa: clamp(36px, 11vw, 50px); }
-.capa.com-foto { color: #FFFFFF; min-height: 360px; }
+[data-tema='beleza'] .capa { margin: 10px 10px 0; border-radius: 28px; --tamanho-capa: clamp(28px, 11cqw, 50px); }
+.capa-area { position: absolute; inset: calc(20px + env(safe-area-inset-top)) 20px 24px; }
+.capa-peca {
+  position: absolute; max-width: 100%; box-sizing: border-box;
+  left: calc(var(--x, 0) * 1%); top: calc(var(--y, 0) * 1%);
+  transform: translate(calc(var(--x, 0) * -1%), calc(var(--y, 0) * -1%));
+}
+.capa-nome { display: block; font-family: var(--fonte-titulo); font-size: clamp(17px, 5.6cqw, 26px); }
+.capa-textos { display: flex; flex-direction: column; gap: 6px; width: max-content; }
+.capa .capa-titulo { margin: 0; font-size: calc(var(--tamanho-capa) * var(--escala, 1) * var(--ajuste, 1)); overflow-wrap: anywhere; }
+.capa.com-foto { color: #FFFFFF; }
 .capa:not(.com-foto) { box-shadow: inset 0 0 0 1px var(--detalhe, transparent); }
 .capa.com-foto::before { content: ''; position: absolute; inset: 0; z-index: -1; background: #120A0E; opacity: var(--escurecer, .45); }
 .capa.com-foto .capa-sub { opacity: .92; }
-.capa-logo { display: block; max-width: min(240px, 70%); max-height: 110px; width: auto; height: auto; object-fit: contain; }
-.capa-nome-pequeno { font-size: 13px; font-weight: 600; letter-spacing: .02em; }
-.capa.previa { margin: 0; min-height: 280px; border-radius: 18px; }
-.capa.previa .capa-titulo { --tamanho-capa: 40px; }
-.capa-sub { margin: 0; font-size: 14px; opacity: .8; }
+.capa-logo { display: block; max-width: 62cqw; max-height: 28cqw; width: auto; height: auto; object-fit: contain; }
+.capa-nome-pequeno { font-size: clamp(11px, 3.4cqw, 15px); font-weight: 600; letter-spacing: .02em; }
+.capa-sub { margin: 0; font-size: clamp(12px, 3.6cqw, 16px); opacity: .8; }
+.capa.previa { margin: 0; border-radius: 18px; }
+.capa.previa .capa-area { inset: 20px 20px 24px; }
+/* Modo posicionar (painel): arrastar com o dedo sem rolar a tela */
+.capa.editando { touch-action: none; cursor: move; user-select: none; -webkit-user-select: none; }
+.capa.editando .capa-peca { outline: 2px dashed currentColor; outline-offset: 4px; border-radius: 6px; cursor: grab; }
+.capa.editando .capa-peca:active { cursor: grabbing; }
 
 .secao-titulo { font-size: 30px; color: var(--titulo-secao, inherit); }
 [data-tema='beleza'] .secao-titulo { font-size: 26px; }
