@@ -145,6 +145,18 @@ taxa de entrega, mesmo que o dono esqueça de marcar Entregue (esses aparecem em
 ticket médio, itens vendidos, entregas e retiradas, clientes que voltaram, cancelados, o gráfico comparando com o
 período anterior, o que mais saiu, como pagaram, bairros que mais pedem, dias e horários de pico.
 
+## Cartão fidelidade (os 4 segmentos)
+
+Em **Ajustes > Fidelidade**, o dono liga o programa e escolhe quantas visitas, pedidos ou compras valem um prêmio, o prêmio
+(item grátis, desconto em % ou em R$) e o prazo para usar.
+
+- **Conta sozinho** quando o dono toca em **Marcar como atendido**, marca o pedido como entregue ou registra um atendimento
+  avulso com o WhatsApp do cliente. Horário que só passou, sem confirmar, não conta. Desfazer a confirmação tira a contagem.
+- **O cliente vê quantos faltam** pelo link do cartão, que vai junto na mensagem de WhatsApp do dono. O link é só dele.
+- **Prêmio**: aparece na hora de marcar ou pedir, para quem abriu o link do cartão. No balcão, o dono usa em **Fidelidade > Clientes**.
+  "Grátis" funciona como crédito até o preço do item: se o cliente escolher algo mais caro, paga a diferença. Taxa de entrega não entra.
+- Em **Clientes**, dá para começar um cartão com a contagem que o cliente já tinha no papel.
+
 ## Esqueci minha senha
 
 Em **/entrar**, o dono toca em **Esqueci minha senha** e digita o e-mail: chega um link para criar a senha nova em

@@ -4,6 +4,7 @@ import type { Ligacao } from './equipe.ts';
 import { supabase } from './supabase.ts';
 import type { AgendamentoCriado, PedidoCriado } from './whatsapp.ts';
 import { lerEntrega, type ConfigEntrega, type GrupoProduto, type Produto, type Variacao } from './sacola.ts';
+import { CAMPOS_PROGRAMA, type Cartao, type Programa } from './fidelidade.ts';
 import { CAMPOS_IDENTIDADE, type Identidade } from './identidade.ts';
 
 export interface Negocio {
@@ -42,6 +43,7 @@ export interface Profissional {
 export interface DadosAgenda {
   negocio: Negocio;
   identidade: Identidade | null;
+  programa: Programa | null; // fidelidade ligada
   servicos: Servico[];
   profissionais: Profissional[];
   diasAbertos: number[]; // 0 = domingo
@@ -65,6 +67,7 @@ export interface Categoria {
 export interface DadosLoja {
   negocio: Negocio;
   identidade: Identidade | null;
+  programa: Programa | null; // fidelidade ligada
   categorias: Categoria[];
   produtos: Produto[];
 }
@@ -81,8 +84,21 @@ export async function carregarPagina(slug: string): Promise<DadosPagina | null> 
   return { tipo: 'loja', dados: await carregarLoja(negocio) };
 }
 
+/** Programa de fidelidade ligado. Se falhar, a página segue sem ele. */
+async function buscarPrograma(negocioId: string): Promise<Programa | null> {
+  const { data } = await supabase.from('fidelidades').select(CAMPOS_PROGRAMA).eq('negocio_id', negocioId).eq('ativo', true).maybeSingle();
+  return (data as unknown as Programa | null) ?? null;
+}
+
+/** O cartão de quem abriu o link. null = o link não vale neste negócio. */
+export async function buscarCartao(slug: string, token: string): Promise<Cartao | null> {
+  const { data, error } = await supabase.rpc('cartao_fidelidade', { p_slug: slug, p_token: token });
+  if (error) throw error;
+  return (data as Cartao | null) ?? null;
+}
+
 async function carregarAgenda(negocio: Negocio): Promise<DadosAgenda> {
-  const [servicos, profissionais, expedientes, identidade, ligacoes] = await Promise.all([
+  const [servicos, profissionais, expedientes, identidade, ligacoes, programa] = await Promise.all([
     supabase.from('itens').select('id, nome, descricao, preco_centavos, duracao_min, fotos(url, ordem)')
       .eq('negocio_id', negocio.id).eq('tipo', 'servico').eq('ativo', true).order('ordem'),
     supabase.from('profissionais').select('id, nome, foto_url')
@@ -90,12 +106,14 @@ async function carregarAgenda(negocio: Negocio): Promise<DadosAgenda> {
     supabase.from('expedientes').select('dia_semana').eq('negocio_id', negocio.id),
     supabase.from('identidades').select(CAMPOS_IDENTIDADE).eq('negocio_id', negocio.id).maybeSingle(),
     supabase.from('profissional_servicos').select('profissional_id, item_id').eq('negocio_id', negocio.id),
+    buscarPrograma(negocio.id),
   ]);
   for (const r of [servicos, profissionais, expedientes]) if (r.error) throw r.error;
 
   return {
     negocio,
     identidade: (identidade.data ?? null) as Identidade | null,
+    programa,
     servicos: ((servicos.data ?? []) as (Omit<Servico, 'foto'> & { fotos: { url: string; ordem: number }[] | null })[])
       .map(({ fotos, ...s }) => ({ ...s, foto: [...(fotos ?? [])].sort((a, b) => a.ordem - b.ordem)[0]?.url ?? null })),
     profissionais: (profissionais.data ?? []) as Profissional[],
@@ -115,7 +133,7 @@ interface LinhaItem {
 
 /** Catálogo da loja ou cardápio: só o que está ligado, com fotos, variações e opções em ordem. */
 async function carregarLoja(negocio: Negocio): Promise<DadosLoja> {
-  const [categorias, itens, identidade] = await Promise.all([
+  const [categorias, itens, identidade, programa] = await Promise.all([
     supabase.from('categorias').select('id, nome').eq('negocio_id', negocio.id).order('ordem').order('nome'),
     supabase.from('itens')
       .select('id, categoria_id, nome, descricao, preco_centavos, preco_promo_centavos, fotos(url, ordem), '
@@ -123,6 +141,7 @@ async function carregarLoja(negocio: Negocio): Promise<DadosLoja> {
         + 'grupos_opcoes(id, nome, min, max, ordem, opcoes(id, nome, preco_extra_centavos, ativo, ordem))')
       .eq('negocio_id', negocio.id).eq('tipo', 'produto').eq('ativo', true).order('ordem').order('nome'),
     supabase.from('identidades').select(CAMPOS_IDENTIDADE).eq('negocio_id', negocio.id).maybeSingle(),
+    buscarPrograma(negocio.id),
   ]);
   for (const r of [categorias, itens]) if (r.error) throw r.error;
   const porOrdem = <T extends { ordem: number }>(a: T, b: T) => a.ordem - b.ordem;
@@ -142,6 +161,7 @@ async function carregarLoja(negocio: Negocio): Promise<DadosLoja> {
   return {
     negocio,
     identidade: (identidade.data ?? null) as Identidade | null,
+    programa,
     categorias: (categorias.data ?? []) as Categoria[],
     produtos,
   };
@@ -174,6 +194,9 @@ export interface PedidoAgendamento {
   observacao?: string;
   cliente_nome: string;
   cliente_tel: string;
+  /** Prêmio da fidelidade: o token do cartão e qual prêmio usar. */
+  cartao?: string;
+  premio_id?: string;
 }
 
 export async function reservar(slug: string, dados: PedidoAgendamento): Promise<AgendamentoCriado> {
@@ -192,6 +215,9 @@ export interface DadosPedido {
   observacao?: string;
   cliente_nome: string;
   cliente_tel: string;
+  /** Prêmio da fidelidade: o token do cartão e qual prêmio usar. */
+  cartao?: string;
+  premio_id?: string;
 }
 
 export async function fazerPedido(slug: string, dados: DadosPedido): Promise<PedidoCriado> {

@@ -1,4 +1,4 @@
-// Ajustes: porta de entrada para Aparência, Mensagens e Meu negócio, mais plano e sair.
+// Ajustes: porta de entrada para Fidelidade, Aparência, Mensagens e Meu negócio, mais plano e sair.
 import type { ReactNode } from 'react';
 import { sair } from '../../lib/sessao.ts';
 import { ehDePedidos, type PropsTela, type Tela } from './tipos.ts';
@@ -6,6 +6,8 @@ import { ehDePedidos, type PropsTela, type Tela } from './tipos.ts';
 const ITENS: { tela: Tela; nome: string; descricao: string; icone: ReactNode }[] = [
   { tela: 'aparencia', nome: 'Aparência', descricao: 'Logo, cores, fontes, fundo e frase de capa',
     icone: <><rect x="3" y="3" width="18" height="18" rx="3" /><circle cx="9" cy="9" r="2" /><path d="M21 15l-5-5L5 21" /></> },
+  { tela: 'fidelidade', nome: 'Fidelidade', descricao: 'Cartão de carimbos, prêmio e clientes',
+    icone: <><rect x="3" y="8" width="18" height="5" rx="1" /><path d="M5 13v8h14v-8M12 8v13M12 8c-2-5-7-4-5-1 1 1 3 1 5 1zM12 8c2-5 7-4 5-1-1 1-3 1-5 1z" /></> },
   { tela: 'entrega', nome: 'Entrega e pagamento', descricao: 'Retirada, taxas por bairro, Pix e formas de pagamento',
     icone: <><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7" /><circle cx="7" cy="18" r="2" /><circle cx="17" cy="18" r="2" /></> },
   { tela: 'mensagens', nome: 'Mensagens', descricao: 'Confirmação e agradecimento no WhatsApp',

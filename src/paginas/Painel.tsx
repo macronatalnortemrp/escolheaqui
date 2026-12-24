@@ -1,5 +1,5 @@
 // /painel: painel do dono do negócio. Menu embaixo: Agenda, Serviços, Equipe (agendamento) ou Pedidos e Produtos (loja,
-// lanchonete), mais Faturamento e Ajustes. Aparência, Mensagens, Entrega e pagamento e Meu negócio ficam dentro de Ajustes.
+// lanchonete), mais Faturamento e Ajustes. Fidelidade, Aparência, Mensagens, Entrega e pagamento e Meu negócio ficam dentro de Ajustes.
 // O admin abre o painel de qualquer negócio por /painel?negocio=<id>, faz tudo o que o dono faz
 // e ainda muda o link, a situação e o vencimento.
 import { useEffect, useState, type ReactNode } from 'react';
@@ -18,6 +18,7 @@ import { AbaFaturamentoPedidos } from './painel/AbaFaturamentoPedidos.tsx';
 import { AbaPedidos } from './painel/AbaPedidos.tsx';
 import { AbaProdutos } from './painel/AbaProdutos.tsx';
 import { AbaEntrega } from './painel/AbaEntrega.tsx';
+import { AbaFidelidade } from './painel/AbaFidelidade.tsx';
 
 const ICONES: Record<string, ReactNode> = {
   agenda: <><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M3 10h18M8 3v4M16 3v4" /></>,
@@ -36,7 +37,7 @@ function menuDo(n: NegocioPainel): { id: Tela; nome: string }[] {
     : [{ id: 'pedidos', nome: 'Pedidos' }, { id: 'produtos', nome: n.tema === 'comida' ? 'Cardápio' : 'Produtos' }, { id: 'faturamento', nome: 'Faturamento' }, { id: 'ajustes', nome: 'Ajustes' }];
 }
 
-const TITULO_SUB: Partial<Record<Tela, string>> = { aparencia: 'Aparência', mensagens: 'Mensagens', negocio: 'Meu negócio', entrega: 'Entrega e pagamento' };
+const TITULO_SUB: Partial<Record<Tela, string>> = { aparencia: 'Aparência', mensagens: 'Mensagens', negocio: 'Meu negócio', entrega: 'Entrega e pagamento', fidelidade: 'Fidelidade' };
 
 export function Painel() {
   const sessao = useSessao();
@@ -139,6 +140,7 @@ export function Painel() {
         {atual === 'ajustes' && <AbaAjustes {...props} />}
         {atual === 'aparencia' && <AbaAparencia key={negocio.id} {...props} />}
         {atual === 'mensagens' && <AbaMensagens key={negocio.id} {...props} />}
+        {atual === 'fidelidade' && <AbaFidelidade key={negocio.id} {...props} />}
         {atual === 'negocio' && <AbaNegocio key={negocio.id} {...props} />}
       </main>
     </div>

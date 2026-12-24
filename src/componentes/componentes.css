@@ -70,3 +70,33 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .botao { min-height: 56px; border-radius: 28px; border: none; background: var(--acento); color: var(--acento-texto); font-size: 16px; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 10px; padding: 0 22px; cursor: pointer; text-decoration: none; }
 .botao.whatsapp { background: var(--verde-whats); color: #FFFFFF; }
 .botao[aria-disabled='true'] { opacity: .5; }
+
+/* Fidelidade: faixa na abertura, cartão de carimbos e prêmio na conta */
+.progresso-fiel { display: flex; gap: 3px; margin-top: 8px; }
+.progresso-fiel i { flex: 1; height: 6px; border-radius: 3px; background: var(--linha); }
+.progresso-fiel i.ok { background: var(--tinta); }
+.faixa-fiel { width: 100%; display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 1px solid var(--papel-linha); border-radius: var(--raio); background: var(--superficie); color: var(--tinta); font-size: 14px; line-height: 1.35; text-align: left; }
+button.faixa-fiel { cursor: pointer; }
+.faixa-fiel-texto { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.faixa-fiel-texto strong { font-size: 16px; }
+.faixa-fiel-link { font-weight: 700; text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; }
+.cartao-fiel { background: var(--papel); color: var(--papel-tinta); border-top: 2px dashed var(--papel-linha); border-bottom: 2px dashed var(--papel-linha); border-radius: 4px; padding: 18px 18px 20px; display: flex; flex-direction: column; gap: 14px; }
+.cartao-fiel-topo { display: flex; justify-content: space-between; gap: 12px; font-family: var(--fonte-papel); font-size: 13px; font-weight: 600; }
+.cartao-fiel-falta { font-size: 42px; }
+[data-tema='beleza'] .cartao-fiel-falta, [data-tema='comida'] .cartao-fiel-falta { font-size: 32px; }
+.cartao-fiel p { margin: 0; font-size: 14px; line-height: 1.45; }
+.carimbos { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+.carimbos li { aspect-ratio: 1; border-radius: 50%; border: 1.5px dashed var(--papel-linha); display: flex; align-items: center; justify-content: center; font-family: var(--fonte-papel); font-size: 14px; }
+.carimbos li.ok { border: none; background: var(--selecao); color: var(--selecao-texto); box-shadow: inset 0 0 0 3px var(--selecao), inset 0 0 0 4.5px var(--selecao-texto); }
+/* Carimbo batido à mão nunca fica reto */
+.carimbos li.ok:nth-child(3n) { transform: rotate(-9deg); }
+.carimbos li.ok:nth-child(3n + 1) { transform: rotate(7deg); }
+.carimbos svg { width: 46%; }
+.cartao-fiel-premio, .premio-fiel { display: flex; flex-direction: column; gap: 2px; padding: 12px 14px; border-radius: var(--raio); background: var(--realce); color: var(--realce-texto); font-size: 14px; line-height: 1.35; }
+[data-tema='moda'] .cartao-fiel-premio, [data-tema='moda'] .premio-fiel { border: 1.5px solid var(--tinta); }
+.cartao-fiel-premio strong, .premio-fiel strong { font-size: 16px; }
+.premio-fiel button { align-self: flex-start; min-height: 40px; padding: 0; border: none; background: none; font-size: 14px; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.premio-fiel.guardado { background: var(--superficie); color: var(--tinta); box-shadow: inset 0 0 0 1px var(--linha); }
+.historico-fiel { list-style: none; margin: 0; padding: 0; font-size: 14px; }
+.historico-fiel li { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--linha); }
+.historico-fiel span:last-child { color: var(--suave); white-space: nowrap; }

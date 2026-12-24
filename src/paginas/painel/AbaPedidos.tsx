@@ -8,6 +8,9 @@ import { linkWhatsApp, PAGAMENTO } from '../../lib/whatsapp.ts';
 import { mensagemAndamentoPedido, type StatusPedido } from '../../lib/mensagens.ts';
 import { hojeNoFuso } from '../../lib/datas.ts';
 import { lerEntrega } from '../../lib/sacola.ts';
+import type { Premio } from '../../lib/fidelidade.ts';
+import { FidelidadeDoCliente } from './FidelidadeDoCliente.tsx';
+import { erroFidelidade, useFidelidade } from './useFidelidade.ts';
 import type { PropsTela } from './tipos.ts';
 
 interface ItemDoPedido {
@@ -27,6 +30,8 @@ interface Pedido {
   itens: ItemDoPedido[];
   subtotal_centavos: number;
   taxa_centavos: number;
+  desconto_centavos: number;
+  premio_id: string | null;
   total_centavos: number;
   pagamento: 'pix' | 'cartao' | 'dinheiro';
   troco_para_centavos: number | null;
@@ -71,12 +76,13 @@ export function AbaPedidos({ negocio, irPara }: PropsTela) {
   const [erro, setErro] = useState('');
   const [cancelando, setCancelando] = useState<string | null>(null);
   const [produtos, setProdutos] = useState<number | null>(null);
+  const fiel = useFidelidade(negocio, (pedidos ?? []).map((p) => p.cliente_tel));
 
   const carregar = useCallback(async () => {
     const desde = new Date(Date.now() - DIAS_DE_HISTORICO * 24 * 3600 * 1000).toISOString();
     const { data, error } = await supabase
       .from('pedidos')
-      .select('id, numero, cliente_nome, cliente_tel, itens, subtotal_centavos, taxa_centavos, total_centavos, pagamento, troco_para_centavos, entrega, bairro, endereco, observacao, status, criado_em')
+      .select('id, numero, cliente_nome, cliente_tel, itens, subtotal_centavos, taxa_centavos, desconto_centavos, premio_id, total_centavos, pagamento, troco_para_centavos, entrega, bairro, endereco, observacao, status, criado_em')
       .eq('negocio_id', negocio.id)
       .or(`status.in.(${ABERTOS.join(',')}),criado_em.gte."${desde}"`)
       .order('criado_em', { ascending: false })
@@ -107,6 +113,15 @@ export function AbaPedidos({ negocio, irPara }: PropsTela) {
     if (error) return setErro(/PEDIDO_CANCELADO/.test(error.message) ? 'Pedido cancelado não volta. Peça para o cliente fazer um novo.' : 'Não foi possível atualizar. Tente de novo.');
     setCancelando(null);
     setPedidos((l) => l?.map((x) => (x.id === p.id ? { ...x, status } : x)) ?? null);
+    void fiel.recarregar();
+  }
+
+  async function usarPremio(p: Pedido, premio: Premio) {
+    setErro('');
+    const { error } = await supabase.rpc('usar_premio', { p_premio: premio.id, p_pedido: p.id });
+    if (error) return setErro(erroFidelidade(error.message));
+    void carregar();
+    void fiel.recarregar();
   }
 
   const novos = (pedidos ?? []).filter((p) => p.status === 'novo').length;
@@ -159,7 +174,7 @@ export function AbaPedidos({ negocio, irPara }: PropsTela) {
           const aviso = mensagemAndamentoPedido(p.status, {
             cliente: p.cliente_nome, numero: numeroPedido(p.numero), negocio: negocio.nome, total: brl(p.total_centavos),
             entrega: p.entrega, endereco: negocio.endereco, comida,
-          });
+          }) + (p.status === 'cancelado' ? '' : fiel.recado(p.cliente_tel));
           return (
             <li key={p.id} className={`pp-item pp-pedido ${p.status}`}>
               <div className="pp-item-topo">
@@ -184,10 +199,15 @@ export function AbaPedidos({ negocio, irPara }: PropsTela) {
                 <dd><strong>{brl(p.total_centavos)}</strong>{p.taxa_centavos > 0 && ` (entrega ${brl(p.taxa_centavos)})`}</dd>
                 <dt>Pagamento</dt>
                 <dd>{PAGAMENTO[p.pagamento]}{p.troco_para_centavos ? ` · troco para ${brl(p.troco_para_centavos)} (levar ${brl(p.troco_para_centavos - p.total_centavos)})` : ''}</dd>
+                {p.premio_id && <><dt>Prêmio</dt><dd>Fidelidade: {brl(p.desconto_centavos)} de desconto</dd></>}
                 {p.entrega === 'entrega' && <><dt>Endereço</dt><dd>{[p.endereco, p.bairro].filter(Boolean).join(', ')}</dd></>}
                 <dt>WhatsApp</dt><dd>{telefoneBonito(p.cliente_tel)}</dd>
                 {p.observacao && <><dt>Recado</dt><dd>{p.observacao}</dd></>}
               </dl>
+              {p.status !== 'cancelado' && (
+                <FidelidadeDoCliente cliente={fiel.clienteDo(p.cliente_tel)} programa={fiel.programa} unidade={fiel.unidade}
+                  aoUsar={ABERTOS.includes(p.status) && !p.premio_id ? (x) => usarPremio(p, x) : undefined} />
+              )}
               <div className="pp-acoes">
                 {passo && <button type="button" className="botao" onClick={() => mudar(p, passo.status)}>{passo.rotulo}</button>}
                 <a className="botao whatsapp" href={linkWhatsApp(p.cliente_tel, aviso)} target="_blank" rel="noopener">Avisar no WhatsApp</a>
