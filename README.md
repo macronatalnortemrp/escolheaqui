@@ -20,10 +20,12 @@ escolheaqui/
 ├── CLAUDE.md                  visão técnica do projeto
 ├── README.md                  este arquivo
 ├── docs/                      status, guia de acesso e imagens de apoio
-├── public/_redirects          faz todo endereço abrir o site (SPA)
+├── escolheaqui.html           página inicial (landing)
+├── public/                    _redirects, ícone e imagem do link compartilhado
 ├── scripts/testar-banco.sh    testes do banco num Postgres local
 ├── src/
-│   ├── App.tsx                rotas: /, /demo, /entrar, /plataforma, /painel, /convite/<token>, /nova-senha, /<slug>
+│   ├── landing/               código e estilo da página inicial
+│   ├── App.tsx                rotas: /demo, /entrar, /plataforma, /painel, /convite/<token>, /nova-senha, /<slug>
 │   ├── lib/                   lógica (mensagens, Pix, cores, fontes, faturamento...) e testes
 │   ├── componentes/           peças reutilizáveis (Capa, seletor de fonte, gráfico...)
 │   ├── temas/                 cores e fontes dos 4 segmentos
@@ -41,7 +43,7 @@ escolheaqui/
 
 | Endereço | O que abre |
 | --- | --- |
-| `/` | Início da plataforma (provisório) |
+| `/` | Landing: apresentação, personalização ao vivo, preço e WhatsApp de vendas |
 | `/demo` | Vitrine dos componentes nos 4 temas |
 | `/<slug>` | Página do negócio: agendamento (barbearia, beleza) ou pedidos (loja, lanchonete) |
 | `/entrar` | Login do admin e dos donos |

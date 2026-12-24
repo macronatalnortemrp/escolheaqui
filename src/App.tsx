@@ -1,4 +1,4 @@
-// Rotas: "/" (início da plataforma), "/demo" (vitrine dos componentes) e "/<slug>" (página do negócio: agendamento ou pedidos).
+// Rotas do sistema: "/demo" (vitrine dos componentes) e "/<slug>" (página do negócio: agendamento ou pedidos).
 // A regra em public/_redirects faz a hospedagem entregar o index.html para qualquer caminho.
 import { estiloDaIdentidade, carregarFontesDaIdentidade } from './lib/identidade.ts';
 import { useEffect, useState } from 'react';
@@ -59,7 +59,11 @@ export function App() {
     return null;
   }
   if (slug === 'nova-senha') return <NovaSenha />;
-  if (!slug) return <Aviso titulo="Escolhe Aqui" texto="Pedidos e agendamentos que chegam direto no WhatsApp do seu negócio." />;
+  // "/" é a landing (escolheaqui.html, via public/_redirects). Aqui só se chega no servidor local, que não lê essa regra.
+  if (!slug) {
+    window.location.replace('/escolheaqui.html');
+    return null;
+  }
   if (slug === 'demo') return <Demo />;
   if (slug === 'entrar') return <Entrar />;
   if (slug === 'plataforma') return <Plataforma />;
