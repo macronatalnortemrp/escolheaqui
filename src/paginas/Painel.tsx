@@ -6,6 +6,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { supabase } from '../lib/supabase.ts';
 import { sair, useSessao } from '../lib/sessao.ts';
 import { CAMPOS_NEGOCIO, DENTRO_DE_AJUSTES, ehDePedidos, type NegocioPainel, type Tela } from './painel/tipos.ts';
+import { AvisoPlano } from './painel/AvisoPlano.tsx';
 import { AbaAgenda } from './painel/AbaAgenda.tsx';
 import { AbaNegocio } from './painel/AbaNegocio.tsx';
 import { AbaServicos } from './painel/AbaServicos.tsx';
@@ -76,7 +77,8 @@ export function Painel() {
       <div className="pp pp-centro">
         <div className="pp-cartao">
           <h1 className="titulo pp-titulo">Nenhum negócio ligado</h1>
-          <p className="aviso-suave">A sua conta ainda não está ligada a nenhum negócio. Use o link de convite que você recebeu.</p>
+          <p className="aviso-suave">A sua conta ainda não está ligada a nenhum negócio. Use o link de convite que você recebeu ou crie a sua página.</p>
+          {!sessao.ehAdmin && <a className="botao" href="/cadastro">Criar minha página</a>}
           {sessao.ehAdmin && <a className="botao" href="/plataforma">Ir para a plataforma</a>}
           <button type="button" className="pp-link-botao" onClick={sair}>Sair</button>
         </div>
@@ -128,6 +130,7 @@ export function Painel() {
         ))}
       </nav>
       <main className="pp-conteudo">
+        {atual === menu[0].id && <AvisoPlano negocio={negocio} />}
         {atual === 'agenda' && <AbaAgenda {...props} />}
         {atual === 'pedidos' && <AbaPedidos {...props} />}
         {atual === 'produtos' && <AbaProdutos negocio={negocio} />}

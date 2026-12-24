@@ -5,6 +5,7 @@ import { supabase } from './supabase.ts';
 import type { AgendamentoCriado, PedidoCriado } from './whatsapp.ts';
 import { lerEntrega, type ConfigEntrega, type GrupoProduto, type Produto, type Variacao } from './sacola.ts';
 import { CAMPOS_PROGRAMA, type Cartao, type Programa } from './fidelidade.ts';
+import { situacaoDoPlano, type Status } from './plano.ts';
 import { CAMPOS_IDENTIDADE, type Identidade } from './identidade.ts';
 
 export interface Negocio {
@@ -57,7 +58,7 @@ export interface Horario {
   slot_profissional_nome: string;
 }
 
-const CAMPOS_PUBLICOS = 'id, slug, nome, tema, modulos, recursos, whatsapp, endereco, fuso, entrega, formas_pagamento, pix_chave, pix_nome, pix_cidade';
+const CAMPOS_PUBLICOS = 'id, slug, nome, tema, modulos, recursos, whatsapp, endereco, fuso, entrega, formas_pagamento, pix_chave, pix_nome, pix_cidade, status, vence_em';
 
 export interface Categoria {
   id: string;
@@ -72,13 +73,21 @@ export interface DadosLoja {
   produtos: Produto[];
 }
 
-export type DadosPagina = { tipo: 'agenda'; dados: DadosAgenda } | { tipo: 'loja'; dados: DadosLoja };
+/** Negócio fora do ar por fim do teste ou suspensão: só o que a página de pausa mostra. */
+export interface NegocioPausado { nome: string; tema: string; whatsapp: string; identidade: Identidade | null }
 
-/** Carrega a página do negócio: agendamento ou pedidos. null = negócio não existe ou está fora do ar. */
+export type DadosPagina = { tipo: 'agenda'; dados: DadosAgenda } | { tipo: 'loja'; dados: DadosLoja } | { tipo: 'pausada'; negocio: NegocioPausado };
+
+/** Carrega a página do negócio: agendamento, pedidos ou em pausa. null = negócio não existe ou foi desativado. */
 export async function carregarPagina(slug: string): Promise<DadosPagina | null> {
   const { data, error } = await supabase.from('negocios').select(CAMPOS_PUBLICOS).eq('slug', slug).maybeSingle();
   if (error) throw error;
-  if (!data) return null;
+  // O dono e o admin enxergam o negócio mesmo em pausa; a página mostra a eles o mesmo que ao cliente
+  if (!data || ['pausada', 'desativado'].includes(situacaoDoPlano(data as { status: Status; vence_em: string | null }).tipo)) {
+    const pausada = await supabase.rpc('pagina_pausada', { p_slug: slug });
+    if (pausada.error) throw pausada.error;
+    return pausada.data ? { tipo: 'pausada', negocio: pausada.data as NegocioPausado } : null;
+  }
   const negocio = { ...data, entrega: lerEntrega(data.entrega) } as Negocio;
   if (negocio.modulos.includes('agendamento')) return { tipo: 'agenda', dados: await carregarAgenda(negocio) };
   return { tipo: 'loja', dados: await carregarLoja(negocio) };

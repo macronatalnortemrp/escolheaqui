@@ -5,6 +5,7 @@ import { supabase } from '../lib/supabase.ts';
 import { sair, useSessao } from '../lib/sessao.ts';
 import { linkWhatsApp } from '../lib/whatsapp.ts';
 import { paraSlug, telefoneBonito } from '../lib/formatar.ts';
+import { DIAS_DE_TESTE, dataBr, maisUmMes, situacaoDoPlano, type Situacao, type Status } from '../lib/plano.ts';
 import { erroAmigavel, whatsappParaSalvar } from '../lib/painel.ts';
 
 interface LinhaNegocio {
@@ -12,8 +13,10 @@ interface LinhaNegocio {
   nome: string;
   slug: string;
   segmento_id: string;
-  status: 'teste' | 'ativo' | 'suspenso' | 'desativado';
+  status: Status;
   vence_em: string | null;
+  origem: 'convite' | 'site';
+  criado_em: string;
   whatsapp: string;
   desativado_em: string | null;
 }
@@ -31,7 +34,31 @@ interface ConviteGerado {
 
 // Situações da caixa de seleção. Desativar e reativar têm botão próprio.
 const STATUS = { teste: 'Teste grátis', ativo: 'Ativo', suspenso: 'Suspenso' } as const;
-const dataBr = (iso: string) => iso.slice(0, 10).split('-').reverse().join('/');
+
+type Filtro = 'em-uso' | 'acabando' | 'pausados' | 'desativados';
+const VAZIO: Record<Filtro, string> = {
+  'em-uso': 'Nenhum negócio em uso.',
+  acabando: 'Nenhum teste acabando nos próximos 10 dias.',
+  pausados: 'Nenhuma página pausada.',
+  desativados: 'Nenhum negócio desativado. Quem sair fica aqui, com todos os dados, para voltar quando quiser.',
+};
+const ETIQUETA: Record<Situacao['tipo'], string> = { teste: '', acabando: 'pendente', pausada: 'cancelado', ativo: 'concluido', vencido: 'pendente', desativado: 'cancelado' };
+
+/** Data do plano em uma frase. */
+function prazo(n: LinhaNegocio, tipo: Situacao['tipo']): string {
+  if (!n.vence_em) return '';
+  const data = dataBr(n.vence_em);
+  if (tipo === 'pausada') return n.status === 'teste' ? `Teste acabou em ${data}` : '';
+  if (tipo === 'vencido') return `Venceu em ${data}, a página segue no ar`;
+  return tipo === 'ativo' ? `Pago até ${data}` : `Teste até ${data}`;
+}
+
+/** Primeira mensagem para o dono, conforme o momento dele. */
+function recado(n: LinhaNegocio, tipo: Situacao['tipo']): string {
+  if (tipo === 'acabando') return `Olá! Aqui é do Escolhe Aqui. O teste grátis de ${n.nome} está acabando. Quer continuar com a sua página no ar?`;
+  if (tipo === 'pausada') return `Olá! Aqui é do Escolhe Aqui. A página de ${n.nome} está pausada, com tudo guardado. Quer voltar ao ar?`;
+  return `Olá! Aqui é do Escolhe Aqui. Como está indo a página de ${n.nome}? Posso ajudar em alguma coisa?`;
+}
 
 function CartaoConvite({ convite, aoFechar }: { convite: ConviteGerado; aoFechar: () => void }) {
   const link = `${window.location.origin}/convite/${convite.token}`;
@@ -128,7 +155,7 @@ export function Plataforma() {
   const [segmento, setSegmento] = useState('');
   const [erro, setErro] = useState('');
   const [salvando, setSalvando] = useState(false);
-  const [filtro, setFiltro] = useState<'em-uso' | 'desativados'>('em-uso');
+  const [filtro, setFiltro] = useState<Filtro>('em-uso');
   const [desativando, setDesativando] = useState<string | null>(null);
   const [linkSenha, setLinkSenha] = useState<LinkSenha | null>(null);
   const [gerandoSenha, setGerandoSenha] = useState<string | null>(null);
@@ -149,7 +176,7 @@ export function Plataforma() {
 
   const carregar = useCallback(async () => {
     const [n, s] = await Promise.all([
-      supabase.from('negocios').select('id, nome, slug, segmento_id, status, vence_em, whatsapp, desativado_em').order('criado_em', { ascending: false }),
+      supabase.from('negocios').select('id, nome, slug, segmento_id, status, vence_em, origem, criado_em, whatsapp, desativado_em').order('criado_em', { ascending: false }),
       supabase.from('segmentos').select('id, nome').order('nome'),
     ]);
     setNegocios((n.data ?? []) as LinhaNegocio[]);
@@ -193,9 +220,20 @@ export function Plataforma() {
     void carregar();
   }
 
+  // Recebeu o pagamento: põe no ar por mais um mês. Quem já paga ganha o mês a partir do vencimento atual.
+  async function receberMes(n: LinhaNegocio) {
+    setErro('');
+    const { error } = await supabase.from('negocios')
+      .update({ status: 'ativo', vence_em: maisUmMes(n.status === 'ativo' ? n.vence_em : null) }).eq('id', n.id);
+    if (error) return setErro('Não foi possível ativar o plano. Tente de novo.');
+    void carregar();
+  }
+
   const desativados = (negocios ?? []).filter((n) => n.status === 'desativado');
   const emUso = (negocios ?? []).filter((n) => n.status !== 'desativado');
-  const lista = filtro === 'em-uso' ? emUso : desativados;
+  const doTipo = (t: Situacao['tipo']) => emUso.filter((n) => situacaoDoPlano(n).tipo === t);
+  const grupos: Record<Filtro, LinhaNegocio[]> = { 'em-uso': emUso, acabando: doTipo('acabando'), pausados: doTipo('pausada'), desativados };
+  const lista = grupos[filtro];
 
   if (sessao.carregando || !sessao.usuario) return <div className="pp pp-centro"><p className="aviso-suave">Carregando…</p></div>;
   if (!sessao.ehAdmin) {
@@ -243,18 +281,19 @@ export function Plataforma() {
           </div>
           {erro && <p className="erro" role="alert">{erro}</p>}
           <button type="submit" className="botao" disabled={salvando}>{salvando ? 'Criando…' : 'Criar negócio e gerar convite'}</button>
-          <p className="aviso-suave">O negócio começa em teste grátis por 14 dias, já com os serviços modelo do segmento.</p>
+          <p className="aviso-suave">O negócio começa em teste grátis por {DIAS_DE_TESTE} dias, já com os serviços modelo do segmento.</p>
         </form>
 
         <section className="pp-cartao">
           <h2 className="pp-subtitulo">Negócios</h2>
           <div className="pp-segmentado" role="group" aria-label="Quais negócios">
-            <button type="button" aria-pressed={filtro === 'em-uso'} onClick={() => setFiltro('em-uso')}>Em uso ({emUso.length})</button>
-            <button type="button" aria-pressed={filtro === 'desativados'} onClick={() => setFiltro('desativados')}>Desativados ({desativados.length})</button>
+            {([['em-uso', 'Em uso'], ['acabando', 'Acabando'], ['pausados', 'Pausados'], ['desativados', 'Desativados']] as [Filtro, string][]).map(([id, rotulo]) => (
+              <button key={id} type="button" aria-pressed={filtro === id} onClick={() => setFiltro(id)}>{rotulo} ({grupos[id].length})</button>
+            ))}
           </div>
           {negocios === null && <p className="aviso-suave">Carregando…</p>}
           {negocios !== null && lista.length === 0 && (
-            <p className="vazio">{filtro === 'em-uso' ? 'Nenhum negócio em uso.' : 'Nenhum negócio desativado. Quem sair fica aqui, com todos os dados, para voltar quando quiser.'}</p>
+            <p className="vazio">{VAZIO[filtro]}</p>
           )}
           <ul className="pp-lista">
             {lista.map((n) => n.status === 'desativado' ? (
@@ -273,21 +312,32 @@ export function Plataforma() {
               <li key={n.id} className="pp-item">
                 <div className="pp-item-topo">
                   <span className="pp-item-nome">{n.nome}<small>/{n.slug} · {segmentos.find((s) => s.id === n.segmento_id)?.nome ?? n.segmento_id} · {telefoneBonito(n.whatsapp)}</small></span>
-                  <label className="pp-status">
-                    <span className="sr">Situação de {n.nome}</span>
-                    <select value={n.status} onChange={(e) => mudarStatus(n, e.target.value as LinhaNegocio['status'])}>
-                      {Object.entries(STATUS).map(([v, r]) => <option key={v} value={v}>{r}</option>)}
-                    </select>
-                  </label>
+                  <span className={`pp-chip ${ETIQUETA[situacaoDoPlano(n).tipo]}`}>{situacaoDoPlano(n).texto}</span>
                 </div>
-                {n.vence_em && <span className="aviso-suave">Vence em {n.vence_em.split('-').reverse().join('/')}</span>}
+                <span className="aviso-suave">
+                  {n.origem === 'site' && <b className="pp-do-site">Veio do site</b>}
+                  {[`Criado em ${dataBr(n.criado_em)}`, prazo(n, situacaoDoPlano(n).tipo)].filter(Boolean).join('. ')}
+                </span>
                 <div className="pp-acoes">
-                  <a className="pp-acao" href={`/${n.slug}`} target="_blank" rel="noopener">Ver página</a>
+                  <button type="button" className={`pp-acao${n.status === 'ativo' ? '' : ' forte'}`} onClick={() => receberMes(n)}>{n.status === 'ativo' ? 'Recebi mais 1 mês' : 'Ativar plano'}</button>
+                  <a className="pp-acao" href={linkWhatsApp(n.whatsapp, recado(n, situacaoDoPlano(n).tipo))} target="_blank" rel="noopener">Chamar no WhatsApp</a>
                   <a className="pp-acao" href={`/painel?negocio=${n.id}`}>Entrar como dono</a>
-                  <button type="button" className="pp-acao" onClick={() => novoConvite(n)}>Novo convite</button>
-                  <button type="button" className="pp-acao" onClick={() => gerarLinkSenha(n)} disabled={gerandoSenha === n.id}>{gerandoSenha === n.id ? 'Gerando…' : 'Senha nova'}</button>
-                  {desativando !== n.id && <button type="button" className="pp-link-botao" onClick={() => setDesativando(n.id)}>Desativar</button>}
                 </div>
+                <details className="pp-mais">
+                  <summary>Mais opções</summary>
+                  <div className="pp-acoes">
+                    <a className="pp-acao" href={`/${n.slug}`} target="_blank" rel="noopener">Ver página</a>
+                    <button type="button" className="pp-acao" onClick={() => novoConvite(n)}>Novo convite</button>
+                    <button type="button" className="pp-acao" onClick={() => gerarLinkSenha(n)} disabled={gerandoSenha === n.id}>{gerandoSenha === n.id ? 'Gerando…' : 'Senha nova'}</button>
+                    <label className="pp-status">
+                      <span className="sr">Situação de {n.nome}</span>
+                      <select value={n.status} onChange={(e) => mudarStatus(n, e.target.value as LinhaNegocio['status'])}>
+                        {Object.entries(STATUS).map(([v, r]) => <option key={v} value={v}>{r}</option>)}
+                      </select>
+                    </label>
+                    {desativando !== n.id && <button type="button" className="pp-link-botao" onClick={() => setDesativando(n.id)}>Desativar</button>}
+                  </div>
+                </details>
                 {desativando === n.id && (
                   <div className="pp-alerta">
                     <p>Desativar tira a página de {n.nome} do ar e esconde o negócio desta lista. Nada é apagado: produtos, serviços, agenda,

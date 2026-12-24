@@ -10,6 +10,8 @@ import { Entrar } from './paginas/Entrar.tsx';
 import { Plataforma } from './paginas/Plataforma.tsx';
 import { Painel } from './paginas/Painel.tsx';
 import { Convite } from './paginas/Convite.tsx';
+import { Cadastro } from './paginas/Cadastro.tsx';
+import { Pausada } from './paginas/Pausada.tsx';
 import { NovaSenha } from './paginas/NovaSenha.tsx';
 
 function Aviso({ titulo, texto }: { titulo: string; texto: string }) {
@@ -32,13 +34,15 @@ function PaginaNegocio({ slug }: { slug: string }) {
 
   useEffect(() => {
     if (typeof estado !== 'object') return;
-    document.title = `${estado.dados.negocio.nome} | Escolhe Aqui`;
-    carregarFontesDaIdentidade(estado.dados.identidade);
+    const { nome, identidade } = estado.tipo === 'pausada' ? estado.negocio : { nome: estado.dados.negocio.nome, identidade: estado.dados.identidade };
+    document.title = `${nome} | Escolhe Aqui`;
+    carregarFontesDaIdentidade(identidade);
   }, [estado]);
 
   if (estado === 'carregando') return <Aviso titulo="Carregando…" texto="" />;
   if (estado === 'erro') return <Aviso titulo="Não foi possível carregar" texto="Verifique sua internet e tente de novo." />;
   if (estado === 'nao-existe') return <Aviso titulo="Página não encontrada" texto="Confira o endereço com quem te enviou o link." />;
+  if (estado.tipo === 'pausada') return <Pausada negocio={estado.negocio} />;
 
   const { negocio, identidade } = estado.dados;
   return (
@@ -65,6 +69,7 @@ export function App() {
     return null;
   }
   if (slug === 'demo') return <Demo />;
+  if (slug === 'cadastro') return <Cadastro />;
   if (slug === 'entrar') return <Entrar />;
   if (slug === 'plataforma') return <Plataforma />;
   if (slug === 'painel') return <Painel />;

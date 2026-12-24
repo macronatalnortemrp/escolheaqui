@@ -31,6 +31,10 @@
 - Landing na página inicial (PR desta leva): apresentação, demonstração animada, personalização ao vivo, preço e botões para o WhatsApp de vendas.
   Sem migração.
 
+- Cadastro sozinho pelo site (PR desta leva): `/cadastro` com o que foi montado na landing, teste de 45 dias, aviso nos últimos 10 dias,
+  página pausada no fim do teste e plataforma com Ativar plano. Antes do merge: aplicar a migração 0014 e publicar a Edge Function
+  `cadastro` (sem exigir JWT, como a `convite`), senão a plataforma e o cadastro não funcionam.
+
 ## Pela metade
 - Indicação (chame um amigo): planejada, ainda não programada. Usa os mesmos cartões e prêmios da fidelidade.
 - Fases 2 e 3 prontas no PR 2 (faturamento de pedidos; esqueci minha senha; serviços por profissional; folgas e feriados).
@@ -53,7 +57,7 @@
   - faturamento com dados reais.
 - "Montar cores pela logo" tende a sugerir um detalhe apagado em logos com dourado em degradê; o dono corrige com "Pegar da logo".
 - O e-mail de senha nova usa o envio padrão do Supabase, que só entrega para e-mails da equipe do projeto e poucas vezes
-  por hora. Para chegar a qualquer dono, configurar um SMTP próprio (ex.: Resend ou Brevo, gratuitos). Até lá, o link vai pelo WhatsApp.
+  por hora. Com o cadastro aberto isso pesa mais. Para chegar a qualquer dono, configurar um SMTP próprio (ex.: Resend ou Brevo, gratuitos). Até lá, o link vai pelo WhatsApp.
 - Coluna antiga `negocios.aparencia` continua no banco, mas não é mais usada (a identidade está em `identidades`).
 - Restam agendamentos de teste antigos no banco real (já foi oferecido apagar; não foi feito).
 
@@ -62,7 +66,7 @@
 2. Fase 4 (decisões): cobrança dos clientes, domínio próprio, upload de fonte paga.
 
 ## Dúvidas em aberto
-- Como cobrar o cliente: preço definido (R$ 39,90 por mês, 14 dias grátis) e venda pelo WhatsApp; a cobrança e a renovação seguem manuais.
+- Como cobrar o cliente: preço definido (R$ 39,90 por mês, 45 dias grátis) e cadastro sozinho pelo site; a cobrança e a renovação seguem manuais.
 - Domínio próprio (escolheaqui.com.br): adiado; hoje é escolheaqui.pages.dev.
 - Upload de fonte paga (arquivo próprio do cliente): citado como possível, não decidido.
 - Personalização como serviço pago do admin: citado pelo usuário; o sistema permite, a cobrança não existe.

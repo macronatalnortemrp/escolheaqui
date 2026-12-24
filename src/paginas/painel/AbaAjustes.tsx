@@ -1,5 +1,8 @@
 // Ajustes: porta de entrada para Fidelidade, Aparência, Mensagens e Meu negócio, mais plano e sair.
 import type { ReactNode } from 'react';
+import { linkWhatsApp } from '../../lib/whatsapp.ts';
+import { dataBr, situacaoDoPlano } from '../../lib/plano.ts';
+import { WHATSAPP_VENDAS } from '../../landing/exemplos.ts';
 import { sair } from '../../lib/sessao.ts';
 import { ehDePedidos, type PropsTela, type Tela } from './tipos.ts';
 
@@ -16,12 +19,13 @@ const ITENS: { tela: Tela; nome: string; descricao: string; icone: ReactNode }[]
     icone: <><path d="M4 10l8-6 8 6v10H4z" /><path d="M10 20v-6h4v6" /></> },
 ];
 
-const PLANO = { teste: 'Teste grátis', ativo: 'Plano ativo', suspenso: 'Página suspensa', desativado: 'Página desativada' } as const;
+const PLANO = { teste: 'Teste grátis', acabando: 'Teste grátis', pausada: 'Página pausada', ativo: 'Plano ativo', vencido: 'Plano vencido', desativado: 'Página desativada' } as const;
 
 export function AbaAjustes({ negocio, irPara }: PropsTela) {
   // Mensagens personalizadas são da agenda; Entrega e pagamento, dos pedidos
   const itens = ITENS.filter((i) => (ehDePedidos(negocio) ? i.tela !== 'mensagens' : i.tela !== 'entrega'));
-  const vence = negocio.vence_em ? negocio.vence_em.split('-').reverse().slice(0, 2).join('/') : null;
+  const { tipo } = situacaoDoPlano(negocio);
+  const data = negocio.vence_em && (tipo === 'pausada' || tipo === 'vencido' ? ` desde ${dataBr(negocio.vence_em)}` : ` até ${dataBr(negocio.vence_em)}`);
   return (
     <>
       <h1 className="titulo pp-titulo">Ajustes</h1>
@@ -37,8 +41,8 @@ export function AbaAjustes({ negocio, irPara }: PropsTela) {
       <a className="botao secundario" href={`/${negocio.slug}`} target="_blank" rel="noopener">Ver minha página</a>
       <section className="pp-cartao pp-plano">
         <span className="aviso-suave">Seu plano</span>
-        <strong>{PLANO[negocio.status]}{vence ? ` até ${vence}` : ''}</strong>
-        <span className="aviso-suave">Para renovar ou tirar dúvidas, fale com o Escolhe Aqui.</span>
+        <strong>{PLANO[tipo]}{data}</strong>
+        <a className="aviso-suave" href={linkWhatsApp(WHATSAPP_VENDAS, `Olá! Sou de ${negocio.nome} e quero falar sobre o meu plano no Escolhe Aqui.`)} target="_blank" rel="noopener">Renovar ou tirar dúvidas no WhatsApp</a>
       </section>
       <button type="button" className="pp-link-botao pp-sair" onClick={sair}>Sair da conta</button>
     </>

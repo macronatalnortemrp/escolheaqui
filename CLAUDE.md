@@ -18,7 +18,7 @@ docs/                        STATUS.md, ACESSO.md e imagens/ (material para clie
 public/                      _redirects ("/" abre a landing, o resto cai no index.html), icone.svg e compartilhar.jpg (prévia do link)
 escolheaqui.html             landing (página inicial), servida em "/" por public/_redirects
 src/landing/                 landing sem React: exemplos, personalização, animações e estilo
-src/App.tsx                  rotas por pathname: /demo, /entrar, /plataforma, /painel, /convite/<token>, /nova-senha, /<slug>
+src/App.tsx                  rotas por pathname: /demo, /entrar, /cadastro, /plataforma, /painel, /convite/<token>, /nova-senha, /<slug>
 src/Demo.tsx                 vitrine dos componentes nos 4 temas
 src/lib/                     lógica pura e acesso ao banco (com testes em lib.test.ts)
 src/componentes/             peças da página pública e do painel
@@ -26,9 +26,10 @@ src/temas/temas.css          variáveis CSS dos 4 temas (data-tema)
 src/paginas/                 Agendamento e Loja (públicas), Entrar, Convite, Plataforma (admin), Painel (dono)
 src/paginas/painel/          abas do painel: Agenda, Serviços, Equipe (agendamento); Pedidos, Produtos/Cardápio, Entrega e pagamento (pedidos);
                              Faturamento, Ajustes, Fidelidade, Aparência, Mensagens, Meu negócio
-supabase/migrations/         0001 a 0013, aplicadas em ordem
+supabase/migrations/         0001 a 0014, aplicadas em ordem
 supabase/seed.sql            segmentos e itens-modelo
 supabase/functions/convite/  cria a conta do dono a partir do convite
+supabase/functions/cadastro/ cria conta e negócio de quem se cadastra pelo site
 supabase/functions/senha/    admin gera link de senha nova para o dono (mandado pelo WhatsApp)
 supabase/testes/             simulação mínima do Supabase + testes SQL
 scripts/testar-banco.sh      sobe Postgres local, aplica migrações e roda os testes
@@ -69,8 +70,13 @@ scripts/testar-banco.sh      sobe Postgres local, aplica migrações e roda os t
 - Prêmio "grátis" é um crédito até o preço do item; nunca desconta taxa; um por reserva ou pedido; o que foi pago com prêmio não conta carimbo.
 - Landing em HTML próprio (`escolheaqui.html`, nome já reservado como link), sem React nem Supabase: abre rápido e a prévia dela no WhatsApp não
   aparece nos links dos clientes. Texto no HTML; celulares com os temas, cores e fontes reais de `src/lib` e `src/temas`.
-- Venda pelo WhatsApp do admin (`WHATSAPP_VENDAS` em `src/landing/exemplos.ts`); plano único de R$ 39,90 por mês com 14 dias grátis. O preço está
-  em `escolheaqui.html` (seção `#preco` e `description`). Não escrever "o mais barato": há agendas mais baratas.
+- Dúvidas e assinatura pelo WhatsApp do admin (`WHATSAPP_VENDAS` em `src/landing/exemplos.ts`); plano único de R$ 39,90 por mês com 45 dias grátis. O preço está
+  em `escolheaqui.html` (`#preco`, dúvidas) e `src/lib/plano.ts`; os 45 dias, ali, no `description` e na migração 0014. Não escrever "o mais barato": há agendas mais baratas.
+- Cadastro sozinho pelo site (0014): a montagem da landing fica em `localStorage` (`ea:montagem`) até `/cadastro`; a Edge Function `cadastro`
+  cria conta e negócio (`origem = 'site'`), com itens-modelo desligados. Limites: 5 por hora por endereço de internet, 200 por dia no total,
+  um negócio por e-mail e por WhatsApp, e campo isca.
+- Fim do teste: só `teste` com `vence_em` passado sai do ar (`privado.situacao_no_ar`, espelhada em `src/lib/plano.ts`); a página mostra
+  "Voltamos em breve" sem falar em pagamento. Plano `ativo` vencido continua no ar até o admin suspender.
 - Design premium e sem "cara de IA", mobile first e bom no desktop; infraestrutura 100% gratuita.
 
 ## Convenções

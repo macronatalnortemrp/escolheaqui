@@ -349,3 +349,20 @@
 .pp-cliente-ajuste { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .pp-cliente-ajuste .botao { min-height: 46px; font-size: 15px; }
 .pp-conteudo > .faixa { margin: 0 -16px; padding: 0 16px; }
+
+/* Cadastro pelo site, fim do teste e plataforma */
+a.pp-marca { color: inherit; text-decoration: none; }
+.pp-mini { background: var(--capa); color: var(--capa-texto); border-radius: 16px; padding: 26px 18px; text-align: center; }
+.pp-mini .titulo { font-size: calc(32px * var(--escala, 1)); overflow-wrap: anywhere; }
+.pp-mostrar { display: inline-flex; align-items: center; gap: 10px; min-height: 40px; font-size: 14px; cursor: pointer; }
+.pp-mostrar input { width: 20px; height: 20px; margin: 0; accent-color: #1A1D21; }
+.pp-fim { background: #FFF3D6; border-color: #E9B949; }
+.pp-fim.pausada-aviso { background: #FDE7E3; border-color: #E08E80; }
+.pp-fim p { margin: 0; font-size: 15px; line-height: 1.45; }
+.pp-fim .aviso-suave { font-size: 13px; }
+.pp-teste { margin: 0; padding-top: 12px; border-top: 1px solid var(--linha); display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 14px; }
+.pp-do-site { background: #E8ECFC; color: #2340D6; border-radius: 8px; padding: 2px 8px; margin-right: 6px; }
+.pp-acao.forte { background: var(--tinta); color: var(--superficie); border-color: var(--tinta); }
+.pp-mais summary { min-height: 36px; display: flex; align-items: center; font-size: 14px; color: var(--suave); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; list-style: none; }
+.pp-mais summary::-webkit-details-marker { display: none; }
+.pp-mais[open] summary { margin-bottom: 6px; }

@@ -187,3 +187,9 @@ body { margin: 0; }
 .caixa-pix code { display: block; padding: 10px; border-radius: 10px; background: rgb(0 0 0 / .25); font-family: var(--fonte-papel); font-size: 12px; line-height: 1.4; word-break: break-all; user-select: all; }
 .caixa-pix .botao.secundario { background: transparent; color: inherit; border-color: rgb(255 255 255 / .45); }
 .link-claro { align-self: center; min-height: 44px; border: none; background: none; color: inherit; opacity: .8; font-size: 15px; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+
+/* Página de um negócio em pausa */
+.pausada { min-height: 100dvh; display: grid; place-items: center; padding: 28px; text-align: center; box-sizing: border-box; }
+.pausada > div { display: grid; gap: 16px; max-width: 340px; }
+.pausada .titulo { font-size: calc(52px * var(--escala, 1)); }
+.pausada p { margin: 0; color: var(--suave); line-height: 1.5; }
