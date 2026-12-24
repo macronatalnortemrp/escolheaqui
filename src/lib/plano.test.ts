@@ -14,7 +14,8 @@ test('teste grátis: avisa nos últimos 10 dias e pausa no dia seguinte ao fim',
 
 test('plano pago nunca pausa sozinho', () => {
   assert.equal(em('ativo', '2027-01-01').tipo, 'vencido');
-  assert.equal(em('ativo', null).tipo, 'ativo');
+  assert.equal(em('ativo', '2027-03-01').tipo, 'ativo');
+  assert.deepEqual(em('ativo', null), { tipo: 'cortesia', dias: null, texto: 'Cortesia' });
   assert.equal(em('suspenso', '2027-12-01').tipo, 'pausada');
 });
 

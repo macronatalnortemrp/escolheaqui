@@ -43,6 +43,8 @@ Você não precisa fazer nada: ela aparece em **/plataforma** com a marca **Veio
 - Recebeu o pagamento? Em **/plataforma**, toque em **Ativar plano**: a página volta na hora, paga por 1 mês.
   Nos meses seguintes, toque em **Recebi mais 1 mês**.
 - Plano ativo com pagamento vencido **não** sai do ar sozinho: aparece como **Pagamento vencido**, e você decide.
+- Cortesia (cliente que usa de graça): em **Entrar como dono > Ajustes > Meu negócio**, deixe a situação **Ativo** e o
+  **Vencimento** vazio. Aparece como **Cortesia** e nunca vence.
 - Os filtros **Acabando** e **Pausados** mostram quem vale a pena chamar.
 - O mesmo WhatsApp ou e-mail não cria duas páginas.
 

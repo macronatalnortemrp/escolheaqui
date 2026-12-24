@@ -19,7 +19,7 @@ const ITENS: { tela: Tela; nome: string; descricao: string; icone: ReactNode }[]
     icone: <><path d="M4 10l8-6 8 6v10H4z" /><path d="M10 20v-6h4v6" /></> },
 ];
 
-const PLANO = { teste: 'Teste grátis', acabando: 'Teste grátis', pausada: 'Página pausada', ativo: 'Plano ativo', vencido: 'Plano vencido', desativado: 'Página desativada' } as const;
+const PLANO = { teste: 'Teste grátis', acabando: 'Teste grátis', pausada: 'Página pausada', ativo: 'Plano ativo', cortesia: 'Cortesia, sem vencimento', vencido: 'Plano vencido', desativado: 'Página desativada' } as const;
 
 export function AbaAjustes({ negocio, irPara }: PropsTela) {
   // Mensagens personalizadas são da agenda; Entrega e pagamento, dos pedidos

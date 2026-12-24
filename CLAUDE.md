@@ -76,7 +76,8 @@ scripts/testar-banco.sh      sobe Postgres local, aplica migrações e roda os t
   cria conta e negócio (`origem = 'site'`), com itens-modelo desligados. Limites: 5 por hora por endereço de internet, 200 por dia no total,
   um negócio por e-mail e por WhatsApp, e campo isca.
 - Fim do teste: só `teste` com `vence_em` passado sai do ar (`privado.situacao_no_ar`, espelhada em `src/lib/plano.ts`); a página mostra
-  "Voltamos em breve" sem falar em pagamento. Plano `ativo` vencido continua no ar até o admin suspender.
+  "Voltamos em breve" sem falar em pagamento. Plano `ativo` vencido continua no ar até o admin suspender;
+  `ativo` sem `vence_em` é cortesia (cliente que usa de graça).
 - Design premium e sem "cara de IA", mobile first e bom no desktop; infraestrutura 100% gratuita.
 
 ## Convenções

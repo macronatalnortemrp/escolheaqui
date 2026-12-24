@@ -42,11 +42,11 @@ const VAZIO: Record<Filtro, string> = {
   pausados: 'Nenhuma página pausada.',
   desativados: 'Nenhum negócio desativado. Quem sair fica aqui, com todos os dados, para voltar quando quiser.',
 };
-const ETIQUETA: Record<Situacao['tipo'], string> = { teste: '', acabando: 'pendente', pausada: 'cancelado', ativo: 'concluido', vencido: 'pendente', desativado: 'cancelado' };
+const ETIQUETA: Record<Situacao['tipo'], string> = { teste: '', acabando: 'pendente', pausada: 'cancelado', ativo: 'concluido', cortesia: 'concluido', vencido: 'pendente', desativado: 'cancelado' };
 
 /** Data do plano em uma frase. */
 function prazo(n: LinhaNegocio, tipo: Situacao['tipo']): string {
-  if (!n.vence_em) return '';
+  if (!n.vence_em) return tipo === 'cortesia' ? 'Grátis, sem vencimento' : '';
   const data = dataBr(n.vence_em);
   if (tipo === 'pausada') return n.status === 'teste' ? `Teste acabou em ${data}` : '';
   if (tipo === 'vencido') return `Venceu em ${data}, a página segue no ar`;
@@ -319,7 +319,9 @@ export function Plataforma() {
                   {[`Criado em ${dataBr(n.criado_em)}`, prazo(n, situacaoDoPlano(n).tipo)].filter(Boolean).join('. ')}
                 </span>
                 <div className="pp-acoes">
-                  <button type="button" className={`pp-acao${n.status === 'ativo' ? '' : ' forte'}`} onClick={() => receberMes(n)}>{n.status === 'ativo' ? 'Recebi mais 1 mês' : 'Ativar plano'}</button>
+                  {situacaoDoPlano(n).tipo !== 'cortesia' && (
+                    <button type="button" className={`pp-acao${n.status === 'ativo' ? '' : ' forte'}`} onClick={() => receberMes(n)}>{n.status === 'ativo' ? 'Recebi mais 1 mês' : 'Ativar plano'}</button>
+                  )}
                   <a className="pp-acao" href={linkWhatsApp(n.whatsapp, recado(n, situacaoDoPlano(n).tipo))} target="_blank" rel="noopener">Chamar no WhatsApp</a>
                   <a className="pp-acao" href={`/painel?negocio=${n.id}`}>Entrar como dono</a>
                 </div>

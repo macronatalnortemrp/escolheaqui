@@ -13,8 +13,9 @@ const FUSO_DO_PRAZO = 'America/Fortaleza';
 export const hojeDoPlano = () => hojeNoFuso(FUSO_DO_PRAZO);
 
 export interface Situacao {
-  /** pausada = fora do ar (teste acabou ou o admin suspendeu); vencido = plano pago com a data passada, mas no ar. */
-  tipo: 'teste' | 'acabando' | 'pausada' | 'ativo' | 'vencido' | 'desativado';
+  /** pausada = fora do ar (teste acabou ou o admin suspendeu); vencido = plano pago com a data passada, mas no ar;
+   *  cortesia = ativo sem vencimento, para quem usa de graça. */
+  tipo: 'teste' | 'acabando' | 'pausada' | 'ativo' | 'cortesia' | 'vencido' | 'desativado';
   /** Dias que faltam até o vencimento. Nulo = sem data. */
   dias: number | null;
   /** Resumo curto para a etiqueta. */
@@ -26,7 +27,8 @@ export function situacaoDoPlano(n: { status: Status; vence_em: string | null }, 
   if (n.status === 'desativado') return { tipo: 'desativado', dias, texto: 'Desativado' };
   if (n.status === 'suspenso') return { tipo: 'pausada', dias, texto: 'Pausada' };
   if (n.status === 'ativo') {
-    return dias !== null && dias < 0 ? { tipo: 'vencido', dias, texto: 'Pagamento vencido' } : { tipo: 'ativo', dias, texto: 'Plano ativo' };
+    if (dias === null) return { tipo: 'cortesia', dias, texto: 'Cortesia' };
+    return dias < 0 ? { tipo: 'vencido', dias, texto: 'Pagamento vencido' } : { tipo: 'ativo', dias, texto: 'Plano ativo' };
   }
   if (dias === null) return { tipo: 'teste', dias, texto: 'Teste grátis' };
   if (dias < 0) return { tipo: 'pausada', dias, texto: 'Pausada' };
