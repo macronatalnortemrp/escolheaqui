@@ -1,4 +1,4 @@
-# Status (23/12/2026)
+# Status (24/12/2026)
 
 ## Pronto e funcionando
 - Banco no Supabase com migrações 0001 a 0007 aplicadas; seed dos 4 segmentos; Edge Function `convite` publicada.
@@ -27,6 +27,9 @@
 - Fidelidade nos 4 segmentos (PR desta leva): programa em Ajustes, carimbo automático ao confirmar, cartão do cliente por link no WhatsApp,
   prêmio no agendamento e no pedido, lista de clientes com ajuste à mão. Antes do merge: aplicar a migração 0013, senão a agenda e os
   pedidos do painel param de carregar (leem colunas novas).
+
+- Landing na página inicial (PR desta leva): apresentação, demonstração animada, personalização ao vivo, preço e botões para o WhatsApp de vendas.
+  Sem migração.
 
 ## Pela metade
 - Indicação (chame um amigo): planejada, ainda não programada. Usa os mesmos cartões e prêmios da fidelidade.
@@ -59,7 +62,7 @@
 2. Fase 4 (decisões): cobrança dos clientes, domínio próprio, upload de fonte paga.
 
 ## Dúvidas em aberto
-- Como cobrar o cliente (plano, preço, renovação): o sistema só guarda situação e vencimento, sem cobrança.
+- Como cobrar o cliente: preço definido (R$ 39,90 por mês, 14 dias grátis) e venda pelo WhatsApp; a cobrança e a renovação seguem manuais.
 - Domínio próprio (escolheaqui.com.br): adiado; hoje é escolheaqui.pages.dev.
 - Upload de fonte paga (arquivo próprio do cliente): citado como possível, não decidido.
 - Personalização como serviço pago do admin: citado pelo usuário; o sistema permite, a cobrança não existe.

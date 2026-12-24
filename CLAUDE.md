@@ -15,8 +15,10 @@ Dois papéis: admin da plataforma (o dono do projeto) e dono do negócio (client
 ## Estrutura
 ```
 docs/                        STATUS.md, ACESSO.md e imagens/ (material para clientes)
-public/_redirects            SPA: tudo cai no index.html
-src/App.tsx                  rotas por pathname: /, /demo, /entrar, /plataforma, /painel, /convite/<token>, /nova-senha, /<slug>
+public/                      _redirects ("/" abre a landing, o resto cai no index.html), icone.svg e compartilhar.jpg (prévia do link)
+escolheaqui.html             landing (página inicial), servida em "/" por public/_redirects
+src/landing/                 landing sem React: exemplos, personalização, animações e estilo
+src/App.tsx                  rotas por pathname: /demo, /entrar, /plataforma, /painel, /convite/<token>, /nova-senha, /<slug>
 src/Demo.tsx                 vitrine dos componentes nos 4 temas
 src/lib/                     lógica pura e acesso ao banco (com testes em lib.test.ts)
 src/componentes/             peças da página pública e do painel
@@ -65,6 +67,10 @@ scripts/testar-banco.sh      sobe Postgres local, aplica migrações e roda os t
 - Cartão do cliente: o telefone digitado serve só para contar. Ver o cartão e usar o prêmio exige o link com token (`/<slug>#cartao=<token>`),
   que vai na mensagem de WhatsApp do dono e fica guardado no aparelho (`ea:cartao:<slug>`). Usar o prêmio exige também o mesmo telefone.
 - Prêmio "grátis" é um crédito até o preço do item; nunca desconta taxa; um por reserva ou pedido; o que foi pago com prêmio não conta carimbo.
+- Landing em HTML próprio (`escolheaqui.html`, nome já reservado como link), sem React nem Supabase: abre rápido e a prévia dela no WhatsApp não
+  aparece nos links dos clientes. Texto no HTML; celulares com os temas, cores e fontes reais de `src/lib` e `src/temas`.
+- Venda pelo WhatsApp do admin (`WHATSAPP_VENDAS` em `src/landing/exemplos.ts`); plano único de R$ 39,90 por mês com 14 dias grátis. O preço está
+  em `escolheaqui.html` (seção `#preco` e `description`). Não escrever "o mais barato": há agendas mais baratas.
 - Design premium e sem "cara de IA", mobile first e bom no desktop; infraestrutura 100% gratuita.
 
 ## Convenções
@@ -80,7 +86,7 @@ scripts/testar-banco.sh      sobe Postgres local, aplica migrações e roda os t
 npm install
 cp .env.example .env.local      # VITE_SUPABASE_URL e VITE_SUPABASE_ANON_KEY
 npm run dev                     # http://localhost:5173
-npm test                        # testes da lógica (src/lib/*.test.ts)
+npm test                        # testes da lógica (src/lib e src/landing)
 npm run db:testar               # testes do banco (precisa de PostgreSQL 15+; não roda como root)
 npm run build                   # tsc --noEmit + vite build (é o que a Cloudflare roda)
 ```
