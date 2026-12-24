@@ -12,9 +12,12 @@ import { BarraFlutuante } from '../componentes/BarraFlutuante.tsx';
 import { CartaoHorario } from '../componentes/Talao.tsx';
 import { Capa } from '../componentes/Capa.tsx';
 import { FotoAmpliada } from '../componentes/FotoAmpliada.tsx';
+import { TelaCartao, FaixaFidelidade, PremioNaConta } from '../componentes/Fidelidade.tsx';
+import { descontoDoPremio, unidadeDo } from '../lib/fidelidade.ts';
+import { useCartao } from '../lib/useCartao.ts';
 import { textosDoNegocio } from '../lib/segmentos.ts';
 
-type Etapa = 'servicos' | 'horario' | 'dados' | 'reservado';
+type Etapa = 'cartao' | 'servicos' | 'horario' | 'dados' | 'reservado';
 
 const CORES_ESMALTE: [string, string][] = [
   ['Nude', '#D8B4A0'], ['Rosa clarinho', '#F2C6CF'], ['Vermelho', '#B0182E'],
@@ -33,7 +36,9 @@ export function Agendamento({ dados }: { dados: DadosAgenda }) {
   const taxaCasa = Number(negocio.recursos.taxa_domicilio_centavos ?? 0);
   const pedeCor = negocio.recursos.cor_esmalte === true;
 
-  const [etapa, setEtapa] = useState<Etapa>('servicos');
+  const unidade = unidadeDo(negocio);
+  const cartao = useCartao(negocio.slug, () => setEtapa('cartao'));
+  const [etapa, setEtapa] = useState<Etapa>(cartao.veioDoLink ? 'cartao' : 'servicos');
   const [escolhidos, setEscolhidos] = useState<string[]>([]);
   const [local, setLocal] = useState<'estabelecimento' | 'domicilio'>('estabelecimento');
   const [prof, setProf] = useState<string | null>(null); // null = qualquer um
@@ -56,7 +61,9 @@ export function Agendamento({ dados }: { dados: DadosAgenda }) {
   const selecionados = servicos.filter((s) => escolhidos.includes(s.id));
   const minutos = selecionados.reduce((t, s) => t + s.duracao_min, 0);
   const taxa = local === 'domicilio' ? taxaCasa : 0;
-  const total = selecionados.reduce((t, s) => t + s.preco_centavos, 0) + taxa;
+  const soServicos = selecionados.reduce((t, s) => t + s.preco_centavos, 0);
+  const desconto = cartao.premio && cartao.usando ? descontoDoPremio(cartao.premio, soServicos) : 0;
+  const total = soServicos - desconto + taxa;
   const qualquer = negocio.tema === 'beleza' ? 'Qualquer uma' : 'Qualquer um';
   // Só aparece quem faz todos os serviços escolhidos
   const profissionais = useMemo(() => profissionaisQueFazem(dados.profissionais, dados.ligacoes, escolhidos),
@@ -115,12 +122,15 @@ export function Agendamento({ dados }: { dados: DadosAgenda }) {
         observacao: obs || undefined,
         cliente_nome: nome,
         cliente_tel: tel,
+        ...cartao.paraEnviar(),
       });
+      cartao.recarregar();
       setReserva(r);
       ir('reservado');
     } catch (e) {
       const msg = mensagemDeErro(e as { message?: string });
       setErro(msg);
+      cartao.recarregar();
       if (msg.includes('ocupado')) setEtapa('horario');
     } finally {
       setEnviando(false);
@@ -128,11 +138,17 @@ export function Agendamento({ dados }: { dados: DadosAgenda }) {
   }
 
   // ------------------------------------------------------------------ telas
+  if (etapa === 'cartao') {
+    return <TelaCartao estado={cartao} programa={dados.programa} unidade={unidade} fuso={negocio.fuso}
+      acao="Marcar horário" aoSair={() => ir('servicos')} />;
+  }
+
   if (etapa === 'servicos') {
     return (
       <div className="pagina">
         <Capa nome={negocio.nome} identidade={dados.identidade} endereco={negocio.endereco} tituloPadrao={textosDoNegocio(negocio.tema, true).frase} />
         <div className="conteudo">
+          <FaixaFidelidade programa={dados.programa} cartao={cartao.cartao} unidade={unidade} aoAbrir={() => ir('cartao')} />
           {atendeEmCasa && (
             <div className="alternar" role="group" aria-label="Onde">
               <button type="button" aria-pressed={local === 'estabelecimento'} onClick={() => setLocal('estabelecimento')}>No local</button>
@@ -248,10 +264,12 @@ export function Agendamento({ dados }: { dados: DadosAgenda }) {
             linhas={[
               ...selecionados.map((s) => ({ texto: s.nome, valor: brl(s.preco_centavos).replace('R$ ', '') })),
               ...(taxa ? [{ texto: 'Atendimento em casa', valor: brl(taxa).replace('R$ ', '') }] : []),
+              ...(desconto ? [{ texto: 'Prêmio da fidelidade', valor: `−${brl(desconto).replace('R$ ', '')}` }] : []),
             ]}
             totalRotulo="Total no local"
             total={brl(total)}
           />
+          {cartao.premio && <PremioNaConta premio={cartao.premio} usando={cartao.usando} fuso={negocio.fuso} aoMudar={(v) => { setErro(''); cartao.setUsando(v); }} />}
           {local === 'domicilio' && (
             <label className="campo">Endereço do atendimento
               <input value={endereco} onChange={(e) => setEndereco(e.target.value)} autoComplete="street-address" placeholder="Rua, número, apartamento, bairro" />
@@ -304,6 +322,7 @@ export function Agendamento({ dados }: { dados: DadosAgenda }) {
                 ...(reserva.taxa_deslocamento_centavos
                   ? [{ texto: 'Atendimento em casa', valor: brl(reserva.taxa_deslocamento_centavos).replace('R$ ', '') }]
                   : []),
+                ...(reserva.desconto_centavos ? [{ texto: 'Prêmio da fidelidade', valor: `−${brl(reserva.desconto_centavos).replace('R$ ', '')}` }] : []),
               ]}
               totalRotulo="Total no local"
               total={brl(reserva.valor_centavos)}

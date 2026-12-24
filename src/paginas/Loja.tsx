@@ -14,13 +14,16 @@ import {
 } from '../lib/sacola.ts';
 import { BarraFlutuante } from '../componentes/BarraFlutuante.tsx';
 import { Capa } from '../componentes/Capa.tsx';
+import { TelaCartao, FaixaFidelidade, PremioNaConta } from '../componentes/Fidelidade.tsx';
+import { descontoDoPremio, unidadeDo } from '../lib/fidelidade.ts';
+import { useCartao } from '../lib/useCartao.ts';
 import { textosDoNegocio } from '../lib/segmentos.ts';
 import { Escolha } from '../componentes/Escolha.tsx';
 import { GrupoOpcoes } from '../componentes/GrupoOpcoes.tsx';
 import { Quantidade } from '../componentes/Quantidade.tsx';
 import { Talao } from '../componentes/Talao.tsx';
 
-type Etapa = 'catalogo' | 'produto' | 'sacola' | 'enviado';
+type Etapa = 'cartao' | 'catalogo' | 'produto' | 'sacola' | 'enviado';
 type Pagamento = 'pix' | 'cartao' | 'dinheiro';
 
 const NOME_PAGAMENTO: Record<Pagamento, string> = { pix: 'Pix', cartao: 'Cartão', dinheiro: 'Dinheiro' };
@@ -183,7 +186,9 @@ export function Loja({ dados }: { dados: DadosLoja }) {
   const chaveSacola = `ea:sacola:${negocio.slug}`;
   const nomeSacola = comida ? 'pedido' : 'sacola';
 
-  const [etapa, setEtapa] = useState<Etapa>('catalogo');
+  const unidade = unidadeDo(negocio);
+  const cartao = useCartao(negocio.slug, () => setEtapa('cartao'));
+  const [etapa, setEtapa] = useState<Etapa>(cartao.veioDoLink ? 'cartao' : 'catalogo');
   const [aberto, setAberto] = useState<Produto | null>(null);
   const [sacola, setSacola] = useState<LinhaSacola[]>(() => limparSacola(lerGuardado(chaveSacola, []), produtos));
   const [aviso, setAviso] = useState('');
@@ -244,7 +249,8 @@ export function Loja({ dados }: { dados: DadosLoja }) {
   const sub = subtotal(sacola, produtos);
   const nomeBairro = bairro === OUTRO_BAIRRO || !entregaCfg.taxas.length ? bairroLivre : bairro;
   const taxa = tipoEntrega === 'entrega' ? taxaDoBairro(entregaCfg, nomeBairro) : 0;
-  const total = sub + taxa;
+  const desconto = cartao.premio && cartao.usando ? descontoDoPremio(cartao.premio, sub) : 0;
+  const total = sub - desconto + taxa;
   const tituloPapel = comida ? 'Comanda' : 'Pedido';
   const taxas = entregaCfg.taxas.map((t) => t.taxa_centavos).concat(entregaCfg.taxa_padrao_centavos);
   const [taxaMin, taxaMax] = [Math.min(...taxas), Math.max(...taxas)];
@@ -295,7 +301,9 @@ export function Loja({ dados }: { dados: DadosLoja }) {
         observacao: obs.trim() || undefined,
         cliente_nome: nome.trim(),
         cliente_tel: tel.trim(),
+        ...cartao.paraEnviar(),
       });
+      cartao.recarregar();
       guardar('ea:cliente', { nome: nome.trim(), tel: tel.trim(), endereco: endereco.trim(), bairro: nomeBairro.trim() });
       setPedido({ criado, bairro: nomeBairro.trim(), endereco: endereco.trim(), troco: trocoCentavos, obs: obs.trim(), nome: nome.trim(), tel: tel.trim() });
       setSacola([]);
@@ -305,12 +313,18 @@ export function Loja({ dados }: { dados: DadosLoja }) {
       window.scrollTo(0, 0);
     } catch (e) {
       setErro(mensagemDeErro(e as { message?: string }));
+      cartao.recarregar();
     } finally {
       setEnviando(false);
     }
   }
 
   // ---------------------------------------------------------------- telas
+  if (etapa === 'cartao') {
+    return <TelaCartao estado={cartao} programa={dados.programa} unidade={unidade} fuso={negocio.fuso}
+      acao={comida ? 'Fazer pedido' : 'Ver as peças'} aoSair={voltar} />;
+  }
+
   if (etapa === 'produto' && aberto) {
     return (
       <TelaProduto key={aberto.id} p={aberto} comida={comida} pedeObs={pedeObs} aoVoltar={voltar}
@@ -410,12 +424,14 @@ export function Loja({ dados }: { dados: DadosLoja }) {
               </div>
               <label className="campo">Algum recado? (opcional)<input value={obs} onChange={(e) => setObs(e.target.value)} maxLength={200} /></label>
 
+              {cartao.premio && <PremioNaConta premio={cartao.premio} usando={cartao.usando} fuso={negocio.fuso} aoMudar={(v) => { setErro(''); cartao.setUsando(v); }} />}
               <Talao
                 titulo={tituloPapel}
                 negocio={negocio.nome}
                 linhas={[
                   ...linhasDoTalao(),
                   ...(tipoEntrega === 'entrega' ? [{ texto: `Entrega${nomeBairro ? ` (${nomeBairro})` : ''}`, valor: taxa ? semCentavos(taxa) : 'grátis' }] : []),
+                  ...(desconto ? [{ texto: 'Prêmio da fidelidade', valor: `−${semCentavos(desconto)}` }] : []),
                 ]}
                 total={brl(total)}
               />
@@ -435,7 +451,7 @@ export function Loja({ dados }: { dados: DadosLoja }) {
       nome: pedido.nome, telefone: pedido.tel, endereco: pedido.endereco, bairro: pedido.bairro,
       observacao: pedido.obs, trocoParaCentavos: pedido.troco,
     }, `${window.location.origin}/painel?aba=pedidos`);
-    const pix = criado.pagamento === 'pix' && negocio.pix_chave
+    const pix = criado.pagamento === 'pix' && negocio.pix_chave && criado.total_centavos > 0
       ? (negocio.pix_nome && negocio.pix_cidade
         ? pixCopiaECola({ chave: negocio.pix_chave, nome: negocio.pix_nome, cidade: negocio.pix_cidade, valorCentavos: criado.total_centavos, identificador: `PED${numeroPedido(criado.numero)}` })
         : null)
@@ -460,6 +476,7 @@ export function Loja({ dados }: { dados: DadosLoja }) {
                   detalhes: [[i.variacao, ...i.opcoes.map((o) => o.toLowerCase())].filter(Boolean).join(', '), i.observacao ? `obs.: ${i.observacao}` : ''].filter(Boolean),
                 })),
                 ...(criado.entrega === 'entrega' ? [{ texto: 'Entrega', valor: criado.taxa_centavos ? semCentavos(criado.taxa_centavos) : 'grátis' }] : []),
+                ...(criado.desconto_centavos ? [{ texto: 'Prêmio da fidelidade', valor: `−${semCentavos(criado.desconto_centavos)}` }] : []),
               ]}
               total={brl(criado.total_centavos)}
             />
@@ -467,7 +484,7 @@ export function Loja({ dados }: { dados: DadosLoja }) {
           <a className="botao whatsapp" href={linkWhatsApp(negocio.whatsapp, texto)} target="_blank" rel="noopener">
             Enviar pedido no WhatsApp
           </a>
-          {criado.pagamento === 'pix' && negocio.pix_chave && (
+          {criado.pagamento === 'pix' && negocio.pix_chave && criado.total_centavos > 0 && (
             <section className="caixa-pix">
               <strong>Pague com Pix: {brl(criado.total_centavos)}</strong>
               {pix ? (
@@ -497,6 +514,7 @@ export function Loja({ dados }: { dados: DadosLoja }) {
     <div className="pagina">
       <Capa nome={negocio.nome} identidade={dados.identidade} endereco={negocio.endereco} tituloPadrao={textosDoNegocio(negocio.tema, false).frase} />
       <div className="conteudo">
+        <FaixaFidelidade programa={dados.programa} cartao={cartao.cartao} unidade={unidade} aoAbrir={() => ir('cartao')} />
         {(entregaCfg.entrega || entregaCfg.retirada) && (
           <ul className="info-entrega">
             {entregaCfg.entrega && <li>Entrega {taxaMax === 0 ? 'grátis' : taxaMin === taxaMax ? brl(taxaMax) : `de ${brl(taxaMin)} a ${brl(taxaMax)}`}</li>}

@@ -28,6 +28,8 @@ export const ERROS: Record<string, string> = {
   NOME_OBRIGATORIO: 'Digite seu nome.',
   TELEFONE_INVALIDO: 'Digite seu WhatsApp com DDD.',
   ENDERECO_OBRIGATORIO: 'Digite o endereço.',
+  PREMIO_OUTRO_TELEFONE: 'Este prêmio é de outro WhatsApp. Digite o mesmo número do seu cartão ou guarde o prêmio para depois.',
+  PREMIO_INDISPONIVEL: 'Este prêmio já foi usado ou venceu. Confira o total novo e confirme de novo.',
   NEGOCIO_INDISPONIVEL: 'Esta página está fora do ar no momento.',
 };
 

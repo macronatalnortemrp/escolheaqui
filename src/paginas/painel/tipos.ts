@@ -22,10 +22,10 @@ export interface NegocioPainel {
 
 export const CAMPOS_NEGOCIO = 'id, nome, slug, tema, modulos, recursos, fuso, whatsapp, endereco, mensagens, status, vence_em, entrega, formas_pagamento, pix_chave, pix_nome, pix_cidade';
 
-/** Telas do painel. As quatro últimas ficam dentro de Ajustes. */
+/** Telas do painel. As cinco últimas ficam dentro de Ajustes. */
 export type Tela = 'agenda' | 'pedidos' | 'produtos' | 'servicos' | 'equipe' | 'faturamento' | 'ajustes'
-  | 'aparencia' | 'mensagens' | 'negocio' | 'entrega';
-export const DENTRO_DE_AJUSTES: Tela[] = ['aparencia', 'mensagens', 'negocio', 'entrega'];
+  | 'aparencia' | 'mensagens' | 'negocio' | 'entrega' | 'fidelidade';
+export const DENTRO_DE_AJUSTES: Tela[] = ['aparencia', 'mensagens', 'negocio', 'entrega', 'fidelidade'];
 
 /** Negócio de pedidos (loja, lanchonete) ou de agendamento (barbearia, beleza). */
 export const ehDePedidos = (n: Pick<NegocioPainel, 'modulos'>) => !n.modulos.includes('agendamento');

@@ -26,6 +26,7 @@ grant execute on all functions in schema testes to anon, authenticated;
 insert into admins_plataforma values ('00000000-0000-0000-0000-00000000000a');
 create table testes.ids (chave text primary key, valor text);
 grant select on testes.ids to anon, authenticated;
+grant insert on testes.ids to authenticated;
 
 do $$
 declare r jsonb; v_neg uuid; v_ana uuid; v_carla uuid; d int; v_item uuid; v_g1 uuid; v_g2 uuid; v_var uuid;
@@ -382,5 +383,164 @@ reset role;
 select testes.espera_erro($$select _criar_negocio('Teste', 'painel', '84999990000', 'moda')$$, 'negocios_slug_reservado');
 select testes.espera_erro($$select _criar_negocio('Teste', 'nova-senha', '84999990000', 'moda')$$, 'negocios_slug_reservado');
 select testes.confere(true, 'endereço reservado é recusado');
+
+-- ---------------------------------------------------------------- fidelidade (0013)
+-- Negócios próprios, para não mexer nos números dos testes acima
+do $$
+declare v uuid; b uuid; it uuid; i2 uuid; p uuid;
+begin
+  perform _criar_negocio('Barba Fiel', 'barba-fiel', '84999990000', 'barbearia', 'ativo');
+  select id into v from negocios where slug = 'barba-fiel';
+  delete from itens where negocio_id = v;
+  insert into itens (negocio_id, tipo, nome, preco_centavos, duracao_min) values (v, 'servico', 'Corte F', 4000, 30) returning id into it;
+  insert into itens (negocio_id, tipo, nome, preco_centavos, duracao_min) values (v, 'servico', 'Barba F', 3000, 30) returning id into i2;
+  insert into profissionais (negocio_id, nome) values (v, 'Rafa') returning id into p;
+  insert into expedientes (negocio_id, profissional_id, dia_semana, inicio, fim) select v, p, d, '08:00', '20:00' from generate_series(0, 6) d;
+  insert into membros (negocio_id, usuario_id) values (v, '00000000-0000-0000-0000-0000000000f1');
+  insert into testes.ids values ('fiel', v), ('f_corte', it), ('f_barba', i2), ('f_rafa', p);
+  perform _criar_negocio('Lanche Fiel', 'lanche-fiel', '84999990000', 'comida', 'ativo');
+  select id into b from negocios where slug = 'lanche-fiel';
+  insert into itens (negocio_id, tipo, nome, preco_centavos) values (b, 'produto', 'X-Fiel', 3000) returning id into it;
+  insert into membros (negocio_id, usuario_id) values (b, '00000000-0000-0000-0000-0000000000f2');
+  insert into testes.ids values ('lfiel', b), ('l_x', it);
+end $$;
+create or replace function testes.id(k text) returns uuid language sql stable security definer as $$ select valor::uuid from testes.ids where chave = k $$;
+-- Um atendimento já passado hoje ou agora, do jeito que o painel marca
+create or replace function testes.atender(p_num int, p_tel text, p_item text, p_status text default 'concluido') returns void language sql security definer as $$
+  insert into agendamentos (negocio_id, numero, profissional_id, servicos, periodo, valor_centavos, cliente_nome, cliente_tel, status)
+  select testes.id('fiel'), 900 + p_num, testes.id('f_rafa'), jsonb_build_array(jsonb_build_object('id', testes.id(p_item), 'nome', 'S', 'preco_centavos', 4000)),
+         tstzrange(now() + make_interval(mins => p_num), now() + make_interval(mins => p_num + 1)), 4000, 'João Silva', p_tel, 'confirmado';
+  update agendamentos set status = p_status where numero = 900 + p_num and negocio_id = testes.id('fiel') $$;
+create or replace function testes.feitos(p_neg text, p_tel text) returns int language sql stable security definer as $$
+  select count(*)::int from carimbos k join cartoes c on c.id = k.cartao_id where c.negocio_id = testes.id(p_neg) and c.tel = p_tel and k.premio_id is null $$;
+create or replace function testes.premios(p_neg text, p_tel text) returns int language sql stable security definer as $$
+  select count(*)::int from premios p join cartoes c on c.id = p.cartao_id where c.negocio_id = testes.id(p_neg) and c.tel = p_tel and p.usado_em is null $$;
+grant usage on schema testes to anon, authenticated;
+
+select testes.confere(privado.tel_normal('+55 (84) 99999-0000') = '84999990000' and privado.tel_normal('84 9999-0000') = '84999990000'
+  and privado.tel_normal('(84) 3222-0000') = '8432220000' and privado.tel_normal('9999') is null, 'telefone escrito de jeitos diferentes vira o mesmo número');
+
+select testes.atender(1, '84999990000', 'f_corte');
+select testes.confere((select count(*) from cartoes) = 0, 'sem programa, atendimento não cria cartão');
+
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000f1', false);
+set role authenticated;
+insert into fidelidades (negocio_id, meta, servicos, premio_tipo, premio_item_id)
+  values (testes.id('fiel'), 3, array[testes.id('f_corte')], 'gratis', testes.id('f_corte'));
+select testes.confere((select premio_centavos = 4000 and premio_nome = 'Corte F' from fidelidades), 'dono liga o programa e o prêmio copia nome e preço');
+select testes.espera_erro($$insert into fidelidades (negocio_id, premio_percentual) values (testes.id('lfiel'), 10)$$, 'row-level security');
+select testes.espera_erro($$update fidelidades set premio_item_id = testes.id('l_x')$$, 'ITEM_INVALIDO');
+select testes.atender(2, '(84) 99999-0000', 'f_corte');
+select testes.atender(3, '84999990000', 'f_barba');
+select testes.atender(4, '84999990000', 'f_corte', 'pendente');
+select testes.confere(testes.feitos('fiel', '84999990000') = 1, 'só conta serviço do programa e só depois de confirmado');
+update agendamentos set status = 'faltou' where numero = 902 and negocio_id = testes.id('fiel');
+select testes.confere(testes.feitos('fiel', '84999990000') = 0, 'trocar atendido por faltou tira o carimbo');
+update agendamentos set status = 'concluido' where numero = 902 and negocio_id = testes.id('fiel');
+update agendamentos set status = 'concluido' where numero = 902 and negocio_id = testes.id('fiel');
+select testes.confere(testes.feitos('fiel', '84999990000') = 1, 'confirmar duas vezes conta uma');
+insert into atendimentos_avulsos (negocio_id, descricao, valor_centavos, cliente_tel, item_id) values (testes.id('fiel'), 'Corte F', 4000, '84 9999-0000', testes.id('f_corte'));
+insert into atendimentos_avulsos (negocio_id, descricao, valor_centavos) values (testes.id('fiel'), 'Corte F', 4000);
+select testes.confere(testes.feitos('fiel', '84999990000') = 2, 'avulso com WhatsApp conta; sem WhatsApp, não');
+select testes.atender(5, '84999990000', 'f_corte');
+select testes.confere(testes.feitos('fiel', '84999990000') = 0 and testes.premios('fiel', '84999990000') = 1, 'na meta, os carimbos viram um prêmio');
+update agendamentos set status = 'faltou' where numero = 905 and negocio_id = testes.id('fiel');
+select testes.confere(testes.feitos('fiel', '84999990000') = 2 and testes.premios('fiel', '84999990000') = 0, 'desfazer o último atendimento desfaz o prêmio ainda não usado');
+update agendamentos set status = 'concluido' where numero = 905 and negocio_id = testes.id('fiel');
+select testes.confere((select clientes_fidelidade(testes.id('fiel'), 'joão')->0->'premios'->0->>'centavos') = '4000', 'dono acha o cliente pelo nome e vê o prêmio');
+select testes.confere((select jsonb_array_length(clientes_fidelidade(testes.id('fiel'), null, array['(84) 9999-0000', '84911112222']))) = 1, 'agenda acha o cartão pelo telefone');
+select testes.espera_erro($$select clientes_fidelidade(testes.id('lfiel'))$$, 'SEM_PERMISSAO');
+select testes.espera_erro($$select ajustar_carimbos(testes.id('lfiel'), '84999990000', 'X', 2)$$, 'SEM_PERMISSAO');
+delete from premios;
+insert into testes.ids select 'premio', id::text from premios;
+insert into testes.ids select 'token', token from cartoes;
+select testes.confere((select count(*) from testes.ids where chave = 'premio') = 1, 'dono não apaga prêmio direto na tabela');
+reset role;
+select testes.confere((select count(*) from cartoes) = 1, 'um cartão só por cliente');
+
+select set_config('request.jwt.claim.sub', '', false);
+set role anon;
+select testes.confere((select count(*) from fidelidades) = 1 and (select count(*) from cartoes) = 0 and (select count(*) from premios) = 0
+  and (select count(*) from carimbos) = 0, 'visitante vê a regra, mas não cartões, carimbos nem prêmios');
+select testes.confere(cartao_fidelidade('barba-fiel', 'chute') is null, 'sem o link certo, nada de cartão');
+select testes.confere((select c->>'nome' = 'João' and c->>'tel_final' = '0000' and jsonb_array_length(c->'premios') = 1 and c::text not like '%84999990000%'
+  from (select cartao_fidelidade('barba-fiel', (select valor from testes.ids where chave = 'token')) c) t), 'com o link, vê o cartão sem o telefone inteiro');
+select testes.confere(cartao_fidelidade('lanche-fiel', (select valor from testes.ids where chave = 'token')) is null, 'o link de um negócio não abre em outro');
+select testes.espera_erro($$select privado.conferir_premio(gen_random_uuid())$$, 'permission denied');
+create or replace function pg_temp.agendar(p_hora int, p_servs text[], p_tel text, p_extra jsonb) returns jsonb language sql as $f$
+  select criar_agendamento('barba-fiel', jsonb_build_object('servicos', (select jsonb_agg(testes.id(x)) from unnest(p_servs) x),
+    'inicio', ((now() at time zone 'America/Fortaleza')::date + 2 + make_time(p_hora, 0, 0)) at time zone 'America/Fortaleza',
+    'cliente_nome', 'João Silva', 'cliente_tel', p_tel) || p_extra) $f$;
+select testes.espera_erro($$select pg_temp.agendar(9, '{f_corte}', '84999990000', jsonb_build_object('premio_id', testes.id('premio')))$$, 'PREMIO_INDISPONIVEL');
+select testes.espera_erro($$select pg_temp.agendar(9, '{f_corte}', '84911112222', jsonb_build_object('premio_id', testes.id('premio'), 'cartao', (select valor from testes.ids where chave = 'token')))$$, 'PREMIO_OUTRO_TELEFONE');
+select testes.confere((select (r->>'valor_centavos')::int = 3000 and (r->>'desconto_centavos')::int = 4000 from (select pg_temp.agendar(9, '{f_corte,f_barba}', '(84) 99999-0000',
+  jsonb_build_object('premio_id', testes.id('premio'), 'cartao', (select valor from testes.ids where chave = 'token'))) r) t), 'corte grátis em corte + barba: paga só a barba');
+select testes.espera_erro($$select pg_temp.agendar(11, '{f_corte}', '84999990000', jsonb_build_object('premio_id', testes.id('premio'), 'cartao', (select valor from testes.ids where chave = 'token')))$$, 'PREMIO_INDISPONIVEL');
+select testes.confere((pg_temp.agendar(11, '{f_corte}', '84999990000', '{}')->>'valor_centavos')::int = 4000, 'sem prêmio, preço cheio');
+reset role;
+
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000f1', false);
+set role authenticated;
+update agendamentos set status = 'cancelado' where premio_id = testes.id('premio');
+select testes.confere(testes.premios('fiel', '84999990000') = 1, 'cancelar o horário devolve o prêmio');
+select usar_premio(testes.id('premio'), (select id from agendamentos where negocio_id = testes.id('fiel') and numero = 904));
+select testes.confere((select count(*) from agendamentos where negocio_id = testes.id('fiel') and premio_id is not null and status = 'pendente' and valor_centavos = 0) = 1, 'dono aplica o prêmio num horário');
+update agendamentos set status = 'concluido' where negocio_id = testes.id('fiel') and premio_id is not null and status = 'pendente';
+select testes.confere(testes.feitos('fiel', '84999990000') = 0, 'atendimento pago com prêmio não conta');
+select testes.espera_erro($$update agendamentos set status = 'confirmado' where negocio_id = testes.id('fiel') and premio_id is not null and status = 'cancelado'$$, 'PREMIO_JA_USADO');
+select testes.espera_erro($$select usar_premio(testes.id('premio'))$$, 'PREMIO_INDISPONIVEL');
+select ajustar_carimbos(testes.id('fiel'), '84 98888-1111', 'Pedro', 2);
+select testes.confere(testes.feitos('fiel', '84988881111') = 2, 'dono põe a contagem do cartão de papel');
+select ajustar_carimbos(testes.id('fiel'), '84 98888-1111', '', 1);
+select testes.confere(testes.feitos('fiel', '84988881111') = 1 and (select nome from cartoes where tel = '84988881111') = 'Pedro', 'dono corrige para menos sem perder o nome');
+select ajustar_carimbos(testes.id('fiel'), '84 98888-1111', 'Pedro', 2);
+update fidelidades set meta = 2;
+select testes.confere(testes.premios('fiel', '84988881111') = 1, 'meta menor: quem já tem carimbos suficientes ganha na hora');
+update fidelidades set premio_tipo = 'percentual', premio_percentual = 10;
+select testes.confere((select tipo from premios p join cartoes c on c.id = p.cartao_id where c.tel = '84988881111') = 'gratis', 'mudar o prêmio não muda o que já foi ganho');
+select usar_premio((select p.id from premios p join cartoes c on c.id = p.cartao_id where c.tel = '84988881111'));
+select testes.confere(testes.premios('fiel', '84988881111') = 0, 'dono usa o prêmio no balcão');
+update fidelidades set ativo = false;
+select testes.atender(6, '84988881111', 'f_corte');
+select testes.confere(testes.feitos('fiel', '84988881111') = 0, 'programa desligado não conta');
+update fidelidades set ativo = true;
+insert into atendimentos_avulsos (negocio_id, quando, descricao, valor_centavos, cliente_tel, item_id) values (testes.id('fiel'), now() - interval '2 days', 'Corte F', 4000, '84988881111', testes.id('f_corte'));
+select testes.confere(testes.feitos('fiel', '84988881111') = 0, 'atendimento de antes de ligar não conta');
+delete from itens where id = testes.id('f_barba');
+
+-- Pedidos: valor mínimo, desconto em % com teto, taxa fora do desconto
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000f2', false);
+update negocios set entrega = '{"retirada": true, "entrega": true, "taxa_padrao_centavos": 500, "taxas": []}' where id = testes.id('lfiel');
+insert into fidelidades (negocio_id, meta, minimo_centavos, premio_tipo, premio_percentual, premio_max_centavos) values (testes.id('lfiel'), 2, 5000, 'percentual', 50, 2000);
+reset role;
+select set_config('request.jwt.claim.sub', '', false);
+set role anon;
+create or replace function pg_temp.pedir(p_qtd int, p_extra jsonb) returns jsonb language sql as $f$
+  select criar_pedido('lanche-fiel', jsonb_build_object('itens', jsonb_build_array(jsonb_build_object('item_id', testes.id('l_x'), 'quantidade', p_qtd)),
+    'entrega', 'entrega', 'bairro', 'Centro', 'endereco', 'Rua Um, 10', 'pagamento', 'pix', 'cliente_nome', 'Maria', 'cliente_tel', '84977776666') || p_extra) $f$;
+select testes.confere((select count(*) from (select pg_temp.pedir(1, '{}') union all select pg_temp.pedir(2, '{}') union all select pg_temp.pedir(3, '{}')) t) = 3, 'três pedidos');
+reset role;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000f2', false);
+set role authenticated;
+update pedidos set status = 'concluido' where negocio_id = testes.id('lfiel') and subtotal_centavos <= 6000;
+select testes.confere(testes.feitos('lfiel', '84977776666') = 1, 'pedido abaixo do mínimo não conta');
+update pedidos set status = 'concluido' where negocio_id = testes.id('lfiel');
+select testes.confere(testes.premios('lfiel', '84977776666') = 1, 'segundo pedido entregue dá o prêmio');
+insert into testes.ids select 'lpremio', id::text from premios;
+insert into testes.ids select 'ltoken', token from cartoes;
+reset role;
+select set_config('request.jwt.claim.sub', '', false);
+set role anon;
+select testes.confere((select (r->>'desconto_centavos')::int = 2000 and (r->>'total_centavos')::int = 7000 + 500 from (select pg_temp.pedir(3,
+  jsonb_build_object('premio_id', testes.id('lpremio'), 'cartao', (select valor from testes.ids where chave = 'ltoken'))) r) t), '50% até R$ 20 em R$ 90, com a taxa inteira');
+reset role;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000f2', false);
+set role authenticated;
+update pedidos set status = 'cancelado' where negocio_id = testes.id('lfiel') and premio_id is not null;
+select testes.confere(testes.premios('lfiel', '84977776666') = 1, 'cancelar o pedido devolve o prêmio');
+reset role;
+select set_config('request.jwt.claim.sub', '', false);
+delete from negocios where slug in ('barba-fiel', 'lanche-fiel');
+select testes.confere((select count(*) from cartoes) + (select count(*) from premios) + (select count(*) from carimbos) + (select count(*) from fidelidades) = 0, 'apagar o negócio apaga cartões, carimbos e prêmios');
 
 \echo 'TODOS OS TESTES DO BANCO PASSARAM'

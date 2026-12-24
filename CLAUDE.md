@@ -23,8 +23,8 @@ src/componentes/             peças da página pública e do painel
 src/temas/temas.css          variáveis CSS dos 4 temas (data-tema)
 src/paginas/                 Agendamento e Loja (públicas), Entrar, Convite, Plataforma (admin), Painel (dono)
 src/paginas/painel/          abas do painel: Agenda, Serviços, Equipe (agendamento); Pedidos, Produtos/Cardápio, Entrega e pagamento (pedidos);
-                             Faturamento, Ajustes, Aparência, Mensagens, Meu negócio
-supabase/migrations/         0001 a 0012, aplicadas em ordem
+                             Faturamento, Ajustes, Fidelidade, Aparência, Mensagens, Meu negócio
+supabase/migrations/         0001 a 0013, aplicadas em ordem
 supabase/seed.sql            segmentos e itens-modelo
 supabase/functions/convite/  cria a conta do dono a partir do convite
 supabase/functions/senha/    admin gera link de senha nova para o dono (mandado pelo WhatsApp)
@@ -60,6 +60,11 @@ scripts/testar-banco.sh      sobe Postgres local, aplica migrações e roda os t
 - Textos que mudam por segmento (frase da capa, título da lista, botão, itens de exemplo da prévia) ficam só em `src/lib/segmentos.ts`.
 - Capa: a foto nunca é cortada (a capa segue a proporção da foto, entre 4 x 5 e 16 x 9, e o que sobra é a própria foto desfocada); sem foto, 6 x 5; no máximo 65% da altura da tela. Logo e bloco de informações arrastáveis no painel, salvos em % em `identidades.capa_layout`; o título diminui sozinho se não couber. Cores podem ser pegas da logo ou da foto da capa.
 - Foto de exemplo do serviço (opcional, uma por serviço) na tabela `fotos`, como nos produtos: miniatura no cartão e foto grande ao tocar; sem foto, o cartão fica como sempre.
+- Fidelidade (0013): programa opcional por negócio (`fidelidades`); carimbo só nasce quando o dono confirma (atendido, entregue, avulso com WhatsApp),
+  por gatilho no banco; na meta, os carimbos viram um prêmio (`premios`, cópia da regra daquele momento). Desfazer a confirmação desfaz o carimbo.
+- Cartão do cliente: o telefone digitado serve só para contar. Ver o cartão e usar o prêmio exige o link com token (`/<slug>#cartao=<token>`),
+  que vai na mensagem de WhatsApp do dono e fica guardado no aparelho (`ea:cartao:<slug>`). Usar o prêmio exige também o mesmo telefone.
+- Prêmio "grátis" é um crédito até o preço do item; nunca desconta taxa; um por reserva ou pedido; o que foi pago com prêmio não conta carimbo.
 - Design premium e sem "cara de IA", mobile first e bom no desktop; infraestrutura 100% gratuita.
 
 ## Convenções

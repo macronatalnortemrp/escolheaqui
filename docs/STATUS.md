@@ -1,4 +1,4 @@
-# Status (7/12/2026)
+# Status (23/12/2026)
 
 ## Pronto e funcionando
 - Banco no Supabase com migrações 0001 a 0007 aplicadas; seed dos 4 segmentos; Edge Function `convite` publicada.
@@ -24,7 +24,12 @@
     opções, ordem, liga/desliga) e Ajustes > Entrega e pagamento;
   - migração 0008: o pedido guarda a variação; cancelar devolve o estoque; retirada pode ser desligada.
 
+- Fidelidade nos 4 segmentos (PR desta leva): programa em Ajustes, carimbo automático ao confirmar, cartão do cliente por link no WhatsApp,
+  prêmio no agendamento e no pedido, lista de clientes com ajuste à mão. Antes do merge: aplicar a migração 0013, senão a agenda e os
+  pedidos do painel param de carregar (leem colunas novas).
+
 ## Pela metade
+- Indicação (chame um amigo): planejada, ainda não programada. Usa os mesmos cartões e prêmios da fidelidade.
 - Fases 2 e 3 prontas no PR 2 (faturamento de pedidos; esqueci minha senha; serviços por profissional; folgas e feriados).
   Antes do merge: aplicar as migrações 0010 e 0011, publicar a Edge Function `senha` e liberar `https://escolheaqui.pages.dev/nova-senha`
   em Authentication > URL Configuration > Redirect URLs.

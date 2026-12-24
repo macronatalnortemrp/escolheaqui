@@ -335,3 +335,17 @@
 .pp-enviar-foto { position: relative; cursor: pointer; display: inline-flex; min-height: 40px; padding: 0 14px; }
 .pp-enviar-foto input { position: absolute; width: 1px; height: 1px; opacity: 0; }
 .pp-enviar-foto:focus-within { outline: 2px solid #2340D6; outline-offset: 2px; }
+
+/* Fidelidade */
+.pp-fidelidade { padding: 10px 12px; border-radius: 10px; background: #E6F4EC; color: #1E6B45; font-size: 14px; font-weight: 600; }
+.pp .progresso-fiel i.ok { background: #1E6B45; }
+.pp-fidelidade .progresso-fiel i:not(.ok) { background: #C5DDCF; }
+.pp-fidelidade-premio { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.progresso-fiel + .pp-fidelidade-premio { margin-top: 10px; }
+.pp-linha-rotulo { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 15px; font-weight: 600; }
+.pp-linha-rotulo small { display: block; font-size: 13px; font-weight: 400; color: var(--suave); }
+.pp-alerta .pp-link-forte { min-height: 0; margin-left: 6px; color: inherit; }
+.pp-cliente-fiel .progresso-fiel { margin-top: 0; }
+.pp-cliente-ajuste { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.pp-cliente-ajuste .botao { min-height: 46px; font-size: 15px; }
+.pp-conteudo > .faixa { margin: 0 -16px; padding: 0 16px; }

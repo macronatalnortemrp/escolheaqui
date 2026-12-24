@@ -22,6 +22,8 @@ export interface PedidoCriado {
   itens: ItemPedido[];
   subtotal_centavos: number;
   taxa_centavos: number;
+  /** Prêmio da fidelidade já descontado do total. */
+  desconto_centavos?: number;
   total_centavos: number;
   entrega: 'retirada' | 'entrega';
   pagamento: 'pix' | 'cartao' | 'dinheiro';
@@ -44,6 +46,8 @@ export interface AgendamentoCriado {
   inicio: string;
   fim: string;
   valor_centavos: number;
+  /** Prêmio da fidelidade já descontado do valor. */
+  desconto_centavos?: number;
   taxa_deslocamento_centavos: number;
   local: 'estabelecimento' | 'domicilio';
 }
@@ -77,6 +81,7 @@ export function mensagemPedido(p: PedidoCriado, c: DadosCliente, linkPainel?: st
     if (i.observacao) l.push(`   Obs.: ${i.observacao}`);
   }
   l.push('', `Subtotal: ${brl(p.subtotal_centavos)}`);
+  if (p.desconto_centavos) l.push(`Prêmio da fidelidade: -${brl(p.desconto_centavos)}`);
   if (p.taxa_centavos > 0) l.push(`Entrega${c.bairro ? ` (${c.bairro})` : ''}: ${brl(p.taxa_centavos)}`);
   l.push(`*Total: ${brl(p.total_centavos)}*`, '');
   l.push(`*Pagamento:* ${PAGAMENTO[p.pagamento]}`);
@@ -109,7 +114,9 @@ export function mensagemAgendamento(a: AgendamentoCriado, c: DadosCliente, linkP
   );
   if (c.corEsmalte) l.push(`*Cor do esmalte:* ${c.corEsmalte}`);
   const taxa = a.taxa_deslocamento_centavos > 0 ? ` (inclui ${brl(a.taxa_deslocamento_centavos)} de deslocamento)` : '';
-  l.push('', `*Valor:* ${brl(a.valor_centavos)}${taxa}, pagamento no local`);
+  l.push('');
+  if (a.desconto_centavos) l.push(`*Prêmio da fidelidade:* -${brl(a.desconto_centavos)}`);
+  l.push(`*Valor:* ${brl(a.valor_centavos)}${taxa}, pagamento no local`);
   if (c.observacao?.trim()) l.push('', `*Obs.:* ${c.observacao.trim()}`);
   if (linkPainel) l.push('', `Confirmar ou cancelar: ${linkPainel}`);
   return l.join('\n');
