@@ -24,12 +24,16 @@
     opções, ordem, liga/desliga) e Ajustes > Entrega e pagamento;
   - migração 0008: o pedido guarda a variação; cancelar devolve o estoque; retirada pode ser desligada.
 
-- Fidelidade nos 4 segmentos (PR desta leva): programa em Ajustes, carimbo automático ao confirmar, cartão do cliente por link no WhatsApp,
+- Fidelidade nos 4 segmentos (PR #8): programa em Ajustes, carimbo automático ao confirmar, cartão do cliente por link no WhatsApp,
   prêmio no agendamento e no pedido, lista de clientes com ajuste à mão. Antes do merge: aplicar a migração 0013, senão a agenda e os
   pedidos do painel param de carregar (leem colunas novas).
 
-- Landing na página inicial (PR desta leva): apresentação, demonstração animada, personalização ao vivo, preço e botões para o WhatsApp de vendas.
+- Landing na página inicial (PR #8): apresentação, demonstração animada, personalização ao vivo, preço e botões para o WhatsApp de vendas.
   Sem migração.
+
+- Cadastro sozinho pelo site (PR #8): `/cadastro` com o que foi montado na landing, teste de 45 dias, aviso nos últimos 10 dias,
+  página pausada no fim do teste e plataforma com Ativar plano. Migração 0014 aplicada e Edge Function
+  `cadastro` publicada em 24/12/2026; o cadastro foi testado com o banco real antes do merge.
 
 ## Pela metade
 - Indicação (chame um amigo): planejada, ainda não programada. Usa os mesmos cartões e prêmios da fidelidade.
@@ -39,7 +43,7 @@
 - As migrações 0008 (pedidos) e 0009 (desativar negócio) já estão aplicadas no Supabase.
 - Plataforma: botão Desativar e filtro Desativados (cliente que saiu, dados guardados, Reativar).
 
-- Aparência por segmento (PR desta leva): prévia, exemplo de fonte e frase padrão seguem o segmento; logo, bloco de
+- Aparência por segmento (PR #8): prévia, exemplo de fonte e frase padrão seguem o segmento; logo, bloco de
   informações e foto da capa arrastáveis; capa com proporção fixa. Antes do merge: aplicar a migração 0012 (`capa_layout`),
   senão a página pública fica sem a identidade visual até a migração entrar.
 
@@ -53,7 +57,7 @@
   - faturamento com dados reais.
 - "Montar cores pela logo" tende a sugerir um detalhe apagado em logos com dourado em degradê; o dono corrige com "Pegar da logo".
 - O e-mail de senha nova usa o envio padrão do Supabase, que só entrega para e-mails da equipe do projeto e poucas vezes
-  por hora. Para chegar a qualquer dono, configurar um SMTP próprio (ex.: Resend ou Brevo, gratuitos). Até lá, o link vai pelo WhatsApp.
+  por hora. Com o cadastro aberto isso pesa mais. Para chegar a qualquer dono, configurar um SMTP próprio (ex.: Resend ou Brevo, gratuitos). Até lá, o link vai pelo WhatsApp.
 - Coluna antiga `negocios.aparencia` continua no banco, mas não é mais usada (a identidade está em `identidades`).
 - Restam agendamentos de teste antigos no banco real (já foi oferecido apagar; não foi feito).
 
@@ -62,7 +66,7 @@
 2. Fase 4 (decisões): cobrança dos clientes, domínio próprio, upload de fonte paga.
 
 ## Dúvidas em aberto
-- Como cobrar o cliente: preço definido (R$ 39,90 por mês, 14 dias grátis) e venda pelo WhatsApp; a cobrança e a renovação seguem manuais.
+- Como cobrar o cliente: preço definido (R$ 39,90 por mês, 45 dias grátis) e cadastro sozinho pelo site; a cobrança e a renovação seguem manuais.
 - Domínio próprio (escolheaqui.com.br): adiado; hoje é escolheaqui.pages.dev.
 - Upload de fonte paga (arquivo próprio do cliente): citado como possível, não decidido.
 - Personalização como serviço pago do admin: citado pelo usuário; o sistema permite, a cobrança não existe.

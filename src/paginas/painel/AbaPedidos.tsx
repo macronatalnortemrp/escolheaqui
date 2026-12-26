@@ -7,10 +7,10 @@ import { brl, dataCurta, hora, numeroPedido, telefoneBonito } from '../../lib/fo
 import { linkWhatsApp, PAGAMENTO } from '../../lib/whatsapp.ts';
 import { mensagemAndamentoPedido, type StatusPedido } from '../../lib/mensagens.ts';
 import { hojeNoFuso } from '../../lib/datas.ts';
-import { lerEntrega } from '../../lib/sacola.ts';
 import type { Premio } from '../../lib/fidelidade.ts';
 import { FidelidadeDoCliente } from './FidelidadeDoCliente.tsx';
 import { erroFidelidade, useFidelidade } from './useFidelidade.ts';
+import { PrimeirosPassos } from './PrimeirosPassos.tsx';
 import type { PropsTela } from './tipos.ts';
 
 interface ItemDoPedido {
@@ -75,7 +75,6 @@ export function AbaPedidos({ negocio, irPara }: PropsTela) {
   const [filtro, setFiltro] = useState<Filtro>('abertos');
   const [erro, setErro] = useState('');
   const [cancelando, setCancelando] = useState<string | null>(null);
-  const [produtos, setProdutos] = useState<number | null>(null);
   const fiel = useFidelidade(negocio, (pedidos ?? []).map((p) => p.cliente_tel));
 
   const carregar = useCallback(async () => {
@@ -99,13 +98,6 @@ export function AbaPedidos({ negocio, irPara }: PropsTela) {
     document.addEventListener('visibilitychange', aoVoltar);
     return () => { clearInterval(t); document.removeEventListener('visibilitychange', aoVoltar); };
   }, [carregar]);
-
-  // Para a lista "Deixe sua página pronta": quantos produtos ligados existem
-  useEffect(() => {
-    void supabase.from('itens').select('id', { count: 'exact', head: true })
-      .eq('negocio_id', negocio.id).eq('tipo', 'produto').eq('ativo', true)
-      .then(({ count }) => setProdutos(count ?? 0));
-  }, [negocio.id]);
 
   async function mudar(p: Pedido, status: StatusPedido) {
     setErro('');
@@ -135,22 +127,11 @@ export function AbaPedidos({ negocio, irPara }: PropsTela) {
     const d = new Date(iso);
     return hojeNoFuso(negocio.fuso, d) === hoje ? `hoje, ${hora(d, negocio.fuso)}` : `${dataCurta(d, negocio.fuso)}, ${hora(d, negocio.fuso)}`;
   };
-  const entregaCfg = lerEntrega(negocio.entrega);
-  const faltaPix = negocio.formas_pagamento.includes('pix') && !negocio.pix_chave;
 
   return (
     <>
       <h1 className="titulo pp-titulo">Pedidos</h1>
-      {produtos === 0 && (
-        <section className="pp-cartao pp-pendencias">
-          <strong>Deixe sua página pronta</strong>
-          <p className="aviso-suave">Cadastre {comida ? 'o cardápio' : 'os produtos'} para os clientes começarem a pedir.</p>
-          <button type="button" className="pp-link-forte" onClick={() => irPara('produtos')}>{comida ? 'Montar o cardápio' : 'Cadastrar produtos'}</button>
-          {(faltaPix || (!entregaCfg.entrega && entregaCfg.retirada && !negocio.endereco)) && (
-            <button type="button" className="pp-link-forte" onClick={() => irPara('entrega')}>Conferir entrega e pagamento</button>
-          )}
-        </section>
-      )}
+      <PrimeirosPassos negocio={negocio} irPara={irPara} />
       {novos > 0 && <p className="pp-alerta">{novos === 1 ? '1 pedido novo' : `${novos} pedidos novos`} esperando você.</p>}
       {erro && <p className="erro" role="alert">{erro}</p>}
 

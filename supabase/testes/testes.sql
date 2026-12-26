@@ -3,7 +3,7 @@
 \set QUIET 1
 
 create schema testes;
-grant usage on schema testes to anon, authenticated;
+grant usage on schema testes to anon, authenticated, service_role;
 
 create function testes.espera_erro(p_sql text, p_msg text) returns void language plpgsql as $$
 begin
@@ -415,7 +415,7 @@ create or replace function testes.feitos(p_neg text, p_tel text) returns int lan
   select count(*)::int from carimbos k join cartoes c on c.id = k.cartao_id where c.negocio_id = testes.id(p_neg) and c.tel = p_tel and k.premio_id is null $$;
 create or replace function testes.premios(p_neg text, p_tel text) returns int language sql stable security definer as $$
   select count(*)::int from premios p join cartoes c on c.id = p.cartao_id where c.negocio_id = testes.id(p_neg) and c.tel = p_tel and p.usado_em is null $$;
-grant usage on schema testes to anon, authenticated;
+grant usage on schema testes to anon, authenticated, service_role;
 
 select testes.confere(privado.tel_normal('+55 (84) 99999-0000') = '84999990000' and privado.tel_normal('84 9999-0000') = '84999990000'
   and privado.tel_normal('(84) 3222-0000') = '8432220000' and privado.tel_normal('9999') is null, 'telefone escrito de jeitos diferentes vira o mesmo número');
@@ -542,5 +542,75 @@ reset role;
 select set_config('request.jwt.claim.sub', '', false);
 delete from negocios where slug in ('barba-fiel', 'lanche-fiel');
 select testes.confere((select count(*) from cartoes) + (select count(*) from premios) + (select count(*) from carimbos) + (select count(*) from fidelidades) = 0, 'apagar o negócio apaga cartões, carimbos e prêmios');
+
+-- ---------------------------------------------------------------- cadastro pelo site e fim do teste (0014)
+set role anon;
+select testes.confere(link_livre('barbearia-do-ze') and not link_livre('studio-iris-natal') and not link_livre('painel') and not link_livre('Zé!') and not link_livre(null),
+  'link livre: ocupado, reservado e inválido não passam');
+select testes.espera_erro($$select conferir_cadastro('x-y-z', '5584911112222', 'a')$$, 'permission denied');
+select testes.espera_erro($$select cadastrar_pelo_site('00000000-0000-0000-0000-0000000000c1', '{}')$$, 'permission denied');
+reset role;
+set role authenticated;
+select testes.espera_erro($$select cadastrar_pelo_site('00000000-0000-0000-0000-0000000000c1', '{}')$$, 'permission denied');
+reset role;
+
+set role service_role;
+select testes.confere(conferir_cadastro('studio-iris-natal', '5584911112222', 'a') = 'LINK_EM_USO', 'conferência recusa link em uso');
+select testes.confere(conferir_cadastro('outra-iris', '5584966663333', 'a') = 'WHATSAPP_JA_USADO', 'conferência recusa WhatsApp que já tem página');
+select testes.confere((select count(*) from generate_series(1, 5) where conferir_cadastro('barbearia-do-ze', '5584911112222', 'a') is null) = 5, 'cinco cadastros por hora do mesmo lugar');
+select testes.confere(conferir_cadastro('barbearia-do-ze', '5584911112222', 'a') = 'MUITOS_CADASTROS', 'o sexto espera');
+select testes.confere(conferir_cadastro('barbearia-do-ze', '5584911112222', 'b') is null, 'outro lugar não é afetado');
+select cadastrar_pelo_site('00000000-0000-0000-0000-0000000000c1', '{"nome": "Barbearia do Zé", "slug": "barbearia-do-ze", "whatsapp": "5584911112222", "tema": "barbearia",
+  "identidade": {"cor_fundo": "#FBF7EA", "cor_destaque": "#2E6B3E", "fonte_titulo": "rye", "frase": " ", "capa_layout": {"info": {"x": 0, "y": 50}}}}');
+select testes.espera_erro($$select cadastrar_pelo_site('00000000-0000-0000-0000-0000000000c1', '{"nome": "Outra", "slug": "outra", "whatsapp": "5584911113333", "tema": "moda"}')$$, 'JA_TEM_NEGOCIO');
+select testes.espera_erro($$select cadastrar_pelo_site('00000000-0000-0000-0000-0000000000c2', '{"nome": "Outra", "slug": "outra", "whatsapp": "5584911113333", "tema": "xis"}')$$, 'SEGMENTO_INVALIDO');
+reset role;
+insert into testes.ids select 'ze', id from negocios where slug = 'barbearia-do-ze';
+select testes.confere((select origem = 'site' and status = 'teste' and vence_em = privado.hoje() + 45 from negocios where slug = 'barbearia-do-ze'), 'cadastro do site nasce com 45 dias de teste');
+select testes.confere((select count(*) = 3 and not bool_or(ativo) from itens where negocio_id = testes.id('ze')), 'itens-modelo entram desligados');
+select testes.confere((select count(*) = 0 from convites where negocio_id = testes.id('ze')), 'cadastro do site não deixa convite aberto');
+select testes.confere((select fonte_titulo = 'rye' and cor_destaque = '#2E6B3E' and frase is null and capa_layout is not null from identidades where negocio_id = testes.id('ze')), 'a cara montada na landing é gravada');
+
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000c1', false);
+set role authenticated;
+select testes.confere((select count(*) from membros) = 1, 'quem se cadastrou é o dono');
+select testes.espera_erro($$update negocios set vence_em = vence_em + 100 where slug = 'barbearia-do-ze'$$, 'CAMPO_SO_ADMIN');
+select testes.espera_erro($$update negocios set origem = 'convite' where slug = 'barbearia-do-ze'$$, 'CAMPO_SO_ADMIN');
+update itens set ativo = true where nome = 'Corte' and negocio_id = testes.id('ze');
+reset role;
+
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000a', false);
+update negocios set vence_em = privado.hoje() where slug = 'barbearia-do-ze';
+select set_config('request.jwt.claim.sub', '', false);
+set role anon;
+select testes.confere((select count(*) from negocios where slug = 'barbearia-do-ze') = 1, 'no último dia do teste a página segue no ar');
+select testes.confere(pagina_pausada('barbearia-do-ze') is null, 'no ar não aparece como pausada');
+reset role;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000a', false);
+update negocios set vence_em = privado.hoje() - 1 where slug = 'barbearia-do-ze';
+select set_config('request.jwt.claim.sub', '', false);
+set role anon;
+select testes.confere((select count(*) from negocios where slug = 'barbearia-do-ze') = 0, 'teste vencido tira a página do ar');
+select testes.confere((select count(*) from itens where negocio_id = testes.id('ze')) = 0, 'e esconde os itens');
+select testes.confere((select p->>'nome' = 'Barbearia do Zé' and p->>'whatsapp' = '5584911112222' and p->'identidade'->>'fonte_titulo' = 'rye'
+  and not (p->'identidade') ? 'atualizado_por' from pagina_pausada('barbearia-do-ze') p), 'página pausada mostra nome, cara e WhatsApp');
+select testes.espera_erro($$select criar_agendamento('barbearia-do-ze', '{}')$$, '');
+reset role;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000a', false);
+select testes.espera_erro($$insert into pedidos (negocio_id, numero, cliente_nome, cliente_tel, itens, subtotal_centavos, total_centavos, pagamento, entrega)
+  values (testes.id('ze'), 1, 'x', '84999990000', '[]', 1, 1, 'pix', 'retirada')$$, 'NEGOCIO_INDISPONIVEL');
+update negocios set status = 'ativo' where slug = 'barbearia-do-ze';
+select set_config('request.jwt.claim.sub', '', false);
+set role anon;
+select testes.confere((select count(*) from negocios where slug = 'barbearia-do-ze') = 1, 'plano ativo com vencimento passado continua no ar');
+select testes.confere((select count(*) from itens where negocio_id = testes.id('ze')) = 3, 'com os dados como estavam');
+reset role;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000a', false);
+update negocios set status = 'desativado' where slug = 'barbearia-do-ze';
+select testes.confere(pagina_pausada('barbearia-do-ze') is null, 'desativada não aparece como pausada');
+select testes.confere((select (r->>'negocio_id')::uuid is not null from criar_negocio('Convidada', 'convidada', '84911114444', 'moda') r), 'admin segue criando com convite');
+select testes.confere((select vence_em = privado.hoje() + 45 and origem = 'convite' from negocios where slug = 'convidada'), 'convite também tem 45 dias');
+delete from negocios where slug in ('barbearia-do-ze', 'convidada');
+select set_config('request.jwt.claim.sub', '', false);
 
 \echo 'TODOS OS TESTES DO BANCO PASSARAM'

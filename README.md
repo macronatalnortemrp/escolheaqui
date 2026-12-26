@@ -25,7 +25,7 @@ escolheaqui/
 ├── scripts/testar-banco.sh    testes do banco num Postgres local
 ├── src/
 │   ├── landing/               código e estilo da página inicial
-│   ├── App.tsx                rotas: /demo, /entrar, /plataforma, /painel, /convite/<token>, /nova-senha, /<slug>
+│   ├── App.tsx                rotas: /demo, /entrar, /cadastro, /plataforma, /painel, /convite/<token>, /nova-senha, /<slug>
 │   ├── lib/                   lógica (mensagens, Pix, cores, fontes, faturamento...) e testes
 │   ├── componentes/           peças reutilizáveis (Capa, seletor de fonte, gráfico...)
 │   ├── temas/                 cores e fontes dos 4 segmentos
@@ -34,6 +34,7 @@ escolheaqui/
 └── supabase/
     ├── migrations/            0001 a 0011, aplicadas em ordem
     ├── seed.sql               moldes dos 4 segmentos
+    ├── functions/cadastro/    cria a conta e o negócio de quem se cadastra pelo site
     ├── functions/convite/     cria a conta do dono pelo convite
     ├── functions/senha/       link de senha nova gerado pelo admin
     └── testes/                testes do banco (só local)
@@ -49,6 +50,7 @@ escolheaqui/
 | `/entrar` | Login do admin e dos donos |
 | `/plataforma` | Painel do admin: negócios, convites, "Entrar como dono", WhatsApp de suporte |
 | `/painel` | Painel do dono: Agenda, Serviços, Equipe ou Pedidos e Produtos; Faturamento e Ajustes (Aparência, Mensagens, Entrega e pagamento, Meu negócio) |
+| `/cadastro` | A pessoa cria a própria página, sem convite |
 | `/convite/<código>` | O dono cria a conta pelo convite |
 
 ## No ar

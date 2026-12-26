@@ -33,11 +33,26 @@ O dono não consegue mudar esses três, nem por truque: o banco recusa.
 Esqueceu a senha? No painel do Supabase, abra **Authentication > Users**, encontre o seu e-mail e use
 **Send password recovery** ou defina uma senha nova.
 
+## Quem se cadastra sozinho pelo site
+
+Na página inicial, a pessoa monta a página, toca em **Criar minha página grátis**, escolhe o link e a senha e já entra no painel.
+Você não precisa fazer nada: ela aparece em **/plataforma** com a marca **Veio do site**.
+
+- O teste dura **45 dias**. Nos últimos 10, o painel dela avisa e o botão abre o seu WhatsApp.
+- Quando o teste acaba, a página sai do ar e mostra **Voltamos em breve**. Nada é apagado.
+- Recebeu o pagamento? Em **/plataforma**, toque em **Ativar plano**: a página volta na hora, paga por 1 mês.
+  Nos meses seguintes, toque em **Recebi mais 1 mês**.
+- Plano ativo com pagamento vencido **não** sai do ar sozinho: aparece como **Pagamento vencido**, e você decide.
+- Cortesia (cliente que usa de graça): em **Entrar como dono > Ajustes > Meu negócio**, deixe a situação **Ativo** e o
+  **Vencimento** vazio. Aparece como **Cortesia** e nunca vence.
+- Os filtros **Acabando** e **Pausados** mostram quem vale a pena chamar.
+- O mesmo WhatsApp ou e-mail não cria duas páginas.
+
 ## Cadastrar um cliente novo (dono de negócio)
 
 1. Em **/plataforma**, preencha **Novo negócio**: nome, link da página (é gerado sozinho a partir do nome),
    WhatsApp do dono e segmento.
-2. Clique em **Criar negócio e gerar convite**. O negócio nasce em teste grátis por 14 dias, já com os
+2. Clique em **Criar negócio e gerar convite**. O negócio nasce em teste grátis por 45 dias, já com os
    serviços modelo do segmento.
 3. Aparece o **convite**. Toque em **Mandar no WhatsApp do dono**: a mensagem já vai pronta com o link.
    Ou use **Copiar link** e mande por onde preferir.

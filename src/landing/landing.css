@@ -23,6 +23,7 @@ p { margin: 0; }
 .bt { display: inline-flex; align-items: center; justify-content: center; min-height: 56px; padding: 0 28px; border-radius: 16px; font-weight: 600; text-decoration: none; background: #fff; color: var(--ea-azul); transition: transform .2s; }
 .bt:hover { transform: translateY(-2px); }
 .bt.vazado { background: rgb(255 255 255 / .12); color: #fff; box-shadow: inset 0 0 0 1px rgb(255 255 255 / .35); }
+.bt.nevoa { background: var(--ea-nevoa); color: var(--ea-azul); margin-top: 18px; }
 .bt.azul { background: var(--ea-azul); color: #fff; }
 
 .barra-topo { position: fixed; z-index: 20; top: 14px; left: 50%; translate: -50% 0; width: min(1160px, calc(100% - 28px)); display: flex; align-items: center; justify-content: space-between; padding: 8px 8px 8px 16px; border-radius: 20px; background: rgb(255 255 255 / .88); backdrop-filter: blur(16px); box-shadow: 0 8px 30px rgb(13 22 82 / .14); font-weight: 600; }
@@ -124,7 +125,8 @@ p { margin: 0; }
 .mais { grid-column: 1 / -1; display: flex; gap: 32px; align-items: center; justify-content: space-between; border-top: 1px solid #D5DAF0; padding-top: 28px; }
 .mais p { max-width: 44em; color: var(--ea-suave); font-size: 18px; }
 .mais b { color: var(--ea-tinta); font-weight: 600; }
-.mais .bt { flex: none; }
+.criar { flex: none; display: grid; gap: 8px; text-align: center; }
+.criar small, .valor .sem-cartao { font-size: 15px; color: var(--ea-suave); text-align: center; }
 
 /* Painel do dono */
 .painel-dono { background: var(--ea-noite); color: #fff; padding-block: var(--ea-respiro); }

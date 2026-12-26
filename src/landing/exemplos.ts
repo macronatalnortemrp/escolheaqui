@@ -89,11 +89,4 @@ export function mensagemExemplo(n: NegocioExemplo, escolhidos: number[]): Mensag
   };
 }
 
-export const CONVITE_PADRAO = 'Olá! Vi o site do Escolhe Aqui e quero uma página para o meu negócio.';
-
-/** Mensagem de quem montou a prévia: já conta o nome e o tipo do negócio. */
-export function convitePersonalizado(nome: string, tema: Tema): string {
-  const n = nome.trim();
-  if (!n || n === NEGOCIOS[tema].nome) return `Olá! Montei uma prévia no site do Escolhe Aqui (${NEGOCIOS[tema].tipo}) e quero uma página assim.`;
-  return `Olá! Montei uma prévia no site do Escolhe Aqui para ${n} (${NEGOCIOS[tema].tipo}) e quero uma página assim.`;
-}
+export const CONVITE_PADRAO = 'Olá! Vi o site do Escolhe Aqui e tenho uma dúvida.';

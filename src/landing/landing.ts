@@ -5,8 +5,9 @@ import { brl, telefoneBonito } from '../lib/formatar.ts';
 import { linkWhatsApp } from '../lib/whatsapp.ts';
 import { carregarFontes, FONTES_TITULO } from '../lib/fontes.ts';
 import {
-  alternar, CONVITE_PADRAO, convitePersonalizado, mensagemExemplo, NEGOCIOS, NUMERO_EXEMPLO, TEMAS, textosDoTema, total, WHATSAPP_VENDAS, type Tema,
+  alternar, CONVITE_PADRAO, mensagemExemplo, NEGOCIOS, NUMERO_EXEMPLO, TEMAS, textosDoTema, total, WHATSAPP_VENDAS, type Tema,
 } from './exemplos.ts';
+import { ESCOLHAS_INICIAIS, guardarMontagem } from './montagem.ts';
 import { LETRAS, PALETAS, POSICOES, variaveisDasEscolhas, type Escolhas } from './personalizar.ts';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -63,7 +64,7 @@ $('com-pagina').insertAdjacentHTML('beforeend', `<div class="msg entra">${htmlMe
 /* Tipo de negócio: vale para a demonstração e para a personalização */
 let tema: Tema = 'comida';
 const CLIMA: Record<Tema, string> = { comida: '#FFE9B0', barbearia: '#CFE0D8', beleza: '#F6DEDB', moda: '#E4E3DE' };
-const escolhas: Escolhas = { nome: null, frase: null, paleta: 0, letra: null, posicao: 'base' };
+const escolhas: Escolhas = { ...ESCOLHAS_INICIAIS };
 
 function pintarTipos() {
   for (const grupo of document.querySelectorAll<HTMLElement>('[data-tipos]')) {
@@ -95,7 +96,6 @@ function pintarPersonalizacao() {
   marcar('p-paletas', escolhas.paleta ?? -1);
   marcar('p-letras', escolhas.letra ?? -1);
   marcar('p-posicoes', POSICOES.findIndex((p) => p.id === escolhas.posicao));
-  ligarWhatsApp($<HTMLAnchorElement>('p-chamada'), convitePersonalizado(escolhas.nome ?? '', tema));
 }
 function marcar(id: string, indice: number) {
   [...$(id).children].forEach((b, i) => b.setAttribute('aria-pressed', String(i === indice)));
@@ -139,6 +139,13 @@ aoEscolher('p-letras', (i) => { escolhas.letra = escolhas.letra === i ? null : i
 aoEscolher('p-posicoes', (i) => { escolhas.posicao = POSICOES[i].id; });
 $<HTMLInputElement>('p-nome').addEventListener('input', (ev) => { escolhas.nome = (ev.target as HTMLInputElement).value; pintarPersonalizacao(); });
 $<HTMLInputElement>('p-frase').addEventListener('input', (ev) => { escolhas.frase = (ev.target as HTMLInputElement).value; pintarPersonalizacao(); });
+
+/* O cadastro recebe o que foi montado. Quem vai direto pelo preço, sem mexer em nada, começa em branco. */
+let mexeu = false;
+for (const tipo of ['input', 'click']) $('personalize').addEventListener(tipo, (ev) => { mexeu ||= (ev.target as HTMLElement).closest('input, button') !== null; });
+for (const a of document.querySelectorAll('a[href="/cadastro"]')) {
+  a.addEventListener('click', () => { if (mexeu || a.id === 'p-chamada') guardarMontagem({ tema, escolhas }); });
+}
 
 /* Painel do dono */
 const SEMANA = [180, 240, 210, 320, 460, 610, 390];

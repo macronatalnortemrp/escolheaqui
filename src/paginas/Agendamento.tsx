@@ -157,6 +157,7 @@ export function Agendamento({ dados }: { dados: DadosAgenda }) {
           )}
           <h2 className="titulo secao-titulo">Escolha o serviço</h2>
           <div className="servicos">
+            {servicos.length === 0 && <p className="vazio">Os serviços estão sendo cadastrados. Volte daqui a pouco.</p>}
             {servicos.map((s) => {
               const botao = (
                 <button key={s.id} type="button" className="servico" aria-pressed={escolhidos.includes(s.id)} onClick={() => alternarServico(s.id)}>

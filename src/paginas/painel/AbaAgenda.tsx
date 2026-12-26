@@ -10,7 +10,8 @@ import { centavosParaCampo, paraCentavos } from '../../lib/painel.ts';
 import { telNormal, type Premio } from '../../lib/fidelidade.ts';
 import { FidelidadeDoCliente } from './FidelidadeDoCliente.tsx';
 import { erroFidelidade, useFidelidade } from './useFidelidade.ts';
-import type { NegocioPainel, PropsTela, Tela } from './tipos.ts';
+import { PrimeirosPassos } from './PrimeirosPassos.tsx';
+import type { NegocioPainel, PropsTela } from './tipos.ts';
 
 interface Agendamento {
   id: string;
@@ -140,46 +141,6 @@ function NovoAvulso({ negocio, dia, fidelidade, aoSalvar, aoFechar }: { negocio:
   );
 }
 
-// "Deixe sua página pronta": o que ainda falta configurar. Some quando está tudo feito.
-function Pendencias({ negocio, irPara }: { negocio: NegocioPainel; irPara: (t: Tela) => void }) {
-  const [contagem, setContagem] = useState<{ servicos: number; horarios: number; aparencia: boolean } | null>(null);
-  useEffect(() => {
-    void Promise.all([
-      supabase.from('itens').select('id', { count: 'exact', head: true }).eq('negocio_id', negocio.id).eq('tipo', 'servico').eq('ativo', true),
-      supabase.from('expedientes').select('id', { count: 'exact', head: true }).eq('negocio_id', negocio.id),
-      supabase.from('identidades').select('logo_url, cor_destaque, fonte_titulo').eq('negocio_id', negocio.id).maybeSingle(),
-    ]).then(([s, h, i]) => {
-      const id = i.data as { logo_url: string | null; cor_destaque: string | null; fonte_titulo: string | null } | null;
-      setContagem({ servicos: s.count ?? 0, horarios: h.count ?? 0, aparencia: Boolean(id && (id.logo_url || id.cor_destaque || id.fonte_titulo)) });
-    });
-  }, [negocio.id]);
-  if (!contagem) return null;
-  const itens: { feito: boolean; nome: string; tela: Tela }[] = [
-    { feito: contagem.servicos > 0, nome: 'Serviços e preços', tela: 'servicos' },
-    { feito: contagem.horarios > 0, nome: 'Dias e horários de trabalho', tela: 'equipe' },
-    { feito: Boolean(negocio.endereco), nome: 'WhatsApp e endereço', tela: 'negocio' },
-    { feito: contagem.aparencia, nome: 'Logo, cores e fontes', tela: 'aparencia' },
-    { feito: Boolean(negocio.mensagens.confirmacao || negocio.mensagens.agradecimento), nome: 'Mensagens para os clientes', tela: 'mensagens' },
-  ];
-  const feitos = itens.filter((i) => i.feito).length;
-  if (feitos === itens.length) return null;
-  return (
-    <section className="pp-cartao pp-pendencias">
-      <div className="pp-pendencias-topo"><strong>Deixe sua página pronta</strong><span className="aviso-suave">{feitos} de {itens.length}</span></div>
-      <div className="pp-progresso" role="progressbar" aria-valuemin={0} aria-valuemax={itens.length} aria-valuenow={feitos} aria-label="Configuração da página">
-        <span style={{ width: `${(feitos / itens.length) * 100}%` }} />
-      </div>
-      <ul>
-        {itens.map((i) => (
-          <li key={i.nome}>{i.feito
-            ? <span className="feito">{i.nome}</span>
-            : <button type="button" className="pp-link-forte" onClick={() => irPara(i.tela)}>{i.nome}</button>}</li>
-        ))}
-      </ul>
-    </section>
-  );
-}
-
 /** Terminou e o dono ainda não disse se o cliente veio. */
 const esperaConfirmar = (a: Agendamento) => (a.status === 'pendente' || a.status === 'confirmado') && lerPeriodo(a.periodo)[1] < new Date();
 
@@ -266,7 +227,7 @@ export function AbaAgenda({ negocio, irPara }: PropsTela) {
   return (
     <>
       <h1 className="titulo pp-titulo">Agenda</h1>
-      <Pendencias negocio={negocio} irPara={irPara} />
+      <PrimeirosPassos negocio={negocio} irPara={irPara} />
       {pendentes > 0 && (
         <p className="pp-alerta">{pendentes === 1 ? '1 horário esperando' : `${pendentes} horários esperando`} sua confirmação.</p>
       )}
