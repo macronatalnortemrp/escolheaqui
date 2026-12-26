@@ -24,16 +24,16 @@
     opções, ordem, liga/desliga) e Ajustes > Entrega e pagamento;
   - migração 0008: o pedido guarda a variação; cancelar devolve o estoque; retirada pode ser desligada.
 
-- Fidelidade nos 4 segmentos (PR desta leva): programa em Ajustes, carimbo automático ao confirmar, cartão do cliente por link no WhatsApp,
+- Fidelidade nos 4 segmentos (PR #8): programa em Ajustes, carimbo automático ao confirmar, cartão do cliente por link no WhatsApp,
   prêmio no agendamento e no pedido, lista de clientes com ajuste à mão. Antes do merge: aplicar a migração 0013, senão a agenda e os
   pedidos do painel param de carregar (leem colunas novas).
 
-- Landing na página inicial (PR desta leva): apresentação, demonstração animada, personalização ao vivo, preço e botões para o WhatsApp de vendas.
+- Landing na página inicial (PR #8): apresentação, demonstração animada, personalização ao vivo, preço e botões para o WhatsApp de vendas.
   Sem migração.
 
-- Cadastro sozinho pelo site (PR desta leva): `/cadastro` com o que foi montado na landing, teste de 45 dias, aviso nos últimos 10 dias,
-  página pausada no fim do teste e plataforma com Ativar plano. Antes do merge: aplicar a migração 0014 e publicar a Edge Function
-  `cadastro` (sem exigir JWT, como a `convite`), senão a plataforma e o cadastro não funcionam.
+- Cadastro sozinho pelo site (PR #8): `/cadastro` com o que foi montado na landing, teste de 45 dias, aviso nos últimos 10 dias,
+  página pausada no fim do teste e plataforma com Ativar plano. Migração 0014 aplicada e Edge Function
+  `cadastro` publicada em 24/12/2026; o cadastro foi testado com o banco real antes do merge.
 
 ## Pela metade
 - Indicação (chame um amigo): planejada, ainda não programada. Usa os mesmos cartões e prêmios da fidelidade.
@@ -43,7 +43,7 @@
 - As migrações 0008 (pedidos) e 0009 (desativar negócio) já estão aplicadas no Supabase.
 - Plataforma: botão Desativar e filtro Desativados (cliente que saiu, dados guardados, Reativar).
 
-- Aparência por segmento (PR desta leva): prévia, exemplo de fonte e frase padrão seguem o segmento; logo, bloco de
+- Aparência por segmento (PR #8): prévia, exemplo de fonte e frase padrão seguem o segmento; logo, bloco de
   informações e foto da capa arrastáveis; capa com proporção fixa. Antes do merge: aplicar a migração 0012 (`capa_layout`),
   senão a página pública fica sem a identidade visual até a migração entrar.
 
