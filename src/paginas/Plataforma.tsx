@@ -7,6 +7,7 @@ import { linkWhatsApp } from '../lib/whatsapp.ts';
 import { paraSlug, telefoneBonito } from '../lib/formatar.ts';
 import { DIAS_DE_TESTE, dataBr, maisUmMes, situacaoDoPlano, type Situacao, type Status } from '../lib/plano.ts';
 import { erroAmigavel, whatsappParaSalvar } from '../lib/painel.ts';
+import { ImportarLoja, type LojaImportada } from './ImportarLoja.tsx';
 
 interface LinhaNegocio {
   id: string;
@@ -30,6 +31,8 @@ interface ConviteGerado {
   negocio: string;
   whatsapp: string;
   token: string;
+  /** Loja importada: já dá para ver a página e entrar no painel. */
+  pronta?: { id: string; slug: string };
 }
 
 // Situações da caixa de seleção. Desativar e reativar têm botão próprio.
@@ -63,7 +66,7 @@ function recado(n: LinhaNegocio, tipo: Situacao['tipo']): string {
 function CartaoConvite({ convite, aoFechar }: { convite: ConviteGerado; aoFechar: () => void }) {
   const link = `${window.location.origin}/convite/${convite.token}`;
   const [copiado, setCopiado] = useState(false);
-  const texto = `Olá! Seu acesso ao Escolhe Aqui está pronto. Toque no link para criar sua senha e ver a agenda de ${convite.negocio}:\n${link}\n\nO link vale por 7 dias.`;
+  const texto = `Olá! Seu acesso ao Escolhe Aqui está pronto. Toque no link para criar sua senha e entrar no painel de ${convite.negocio}:\n${link}\n\nO link vale por 7 dias.`;
   const copiar = async () => {
     try {
       await navigator.clipboard.writeText(link);
@@ -74,6 +77,15 @@ function CartaoConvite({ convite, aoFechar }: { convite: ConviteGerado; aoFechar
   };
   return (
     <section className="pp-cartao pp-convite" aria-label="Convite gerado">
+      {convite.pronta && (
+        <>
+          <h2 className="pp-subtitulo">{convite.negocio} está montada</h2>
+          <div className="pp-acoes">
+            <a className="botao" href={`/${convite.pronta.slug}`} target="_blank" rel="noopener">Ver a página</a>
+            <a className="botao secundario" href={`/painel?negocio=${convite.pronta.id}`}>Entrar como dono</a>
+          </div>
+        </>
+      )}
       <h2 className="pp-subtitulo">Convite de {convite.negocio}</h2>
       <p className="aviso-suave">Mande este link para o dono. Ele cria a senha e já entra no painel. Vale por 7 dias e só pode ser usado uma vez.</p>
       <code className="pp-link">{link}</code>
@@ -206,6 +218,12 @@ export function Plataforma() {
     void carregar();
   }
 
+  function lojaImportada(l: LojaImportada) {
+    setConvite({ negocio: l.nome, whatsapp: l.whatsapp, token: l.convite, pronta: { id: l.id, slug: l.slug } });
+    window.scrollTo(0, 0);
+    void carregar();
+  }
+
   async function novoConvite(n: LinhaNegocio) {
     const { data, error } = await supabase.from('convites').insert({ negocio_id: n.id }).select('token').single();
     if (error || !data) return setErro('Não foi possível gerar o convite.');
@@ -283,6 +301,8 @@ export function Plataforma() {
           <button type="submit" className="botao" disabled={salvando}>{salvando ? 'Criando…' : 'Criar negócio e gerar convite'}</button>
           <p className="aviso-suave">O negócio começa em teste grátis por {DIAS_DE_TESTE} dias, já com os serviços modelo do segmento.</p>
         </form>
+
+        <ImportarLoja aoCriar={lojaImportada} />
 
         <section className="pp-cartao">
           <h2 className="pp-subtitulo">Negócios</h2>

@@ -465,3 +465,8 @@ label.pp-chave { cursor: pointer; }
   .peca-qr { break-inside: avoid; }
 }
 @page { size: A4; margin: 10mm; }
+
+/* Plataforma: importar loja pronta */
+.pp-importar { min-height: 72px; font-weight: 600; }
+.pp-importar-resumo { display: flex; align-items: center; gap: 12px; }
+.pp-importar-resumo img { flex: none; width: 56px; height: 56px; object-fit: contain; }

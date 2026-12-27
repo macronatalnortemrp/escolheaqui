@@ -37,8 +37,11 @@
 
 - Comandas e pedidos na mesa, para lanchonete (27/12/2026): comanda por número ou nome, lançar pedido pela equipe, QR code da mesa com aceite,
   fila única com espera e aviso sonoro, fechar a conta com QR code do Pix, juntar, mudar de mesa, tirar item, reabrir, arte para imprimir e
-  vendas da mesa no faturamento. Começa desligado. Antes do merge: aplicar a migração 0015.
-  Testado com o banco local de verdade (Postgres e PostgREST) no navegador; falta testar no site real, com celular lendo o QR code impresso.
+  vendas da mesa no faturamento. Começa desligado. Migração 0015 aplicada e publicado em 27/12/2026.
+  Testado no site real pelo administrador.
+
+- Importar loja (27/12/2026): na plataforma, um arquivo pronto cria o negócio com logo, capa, cores, fontes, categorias, itens, fotos, tamanhos,
+  opções, serviços e equipe, e já gera o convite. Sem migração. Testado com banco local e Storage simulado; falta testar no site real.
 
 ## Pela metade
 - Indicação (chame um amigo): planejada, ainda não programada. Usa os mesmos cartões e prêmios da fidelidade.

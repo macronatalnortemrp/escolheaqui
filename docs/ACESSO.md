@@ -59,6 +59,12 @@ Você não precisa fazer nada: ela aparece em **/plataforma** com a marca **Veio
 
 O link do convite vale **7 dias** e só pode ser usado **uma vez**.
 
+### Importar uma loja já montada
+1. Em **/plataforma**, no cartão **Importar loja**, escolha o arquivo da loja (termina em `.json`).
+2. Confira o resumo, o link e o WhatsApp. Itens sem preço entram desligados e aparecem listados no aviso.
+3. Toque em **Criar a loja** e deixe a tela aberta até terminar. Se algo falhar, nada fica pela metade.
+4. Use **Ver a página** para mostrar ao dono e **Entrar como dono** para ajustar. O convite só precisa ser mandado quando ele aceitar.
+
 ## O dono do negócio
 
 1. Recebe o link no WhatsApp e toca nele (`escolheaqui.pages.dev/convite/...`).

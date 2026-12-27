@@ -83,6 +83,9 @@ scripts/testar-banco.sh      sobe Postgres local, aplica migrações e roda os t
   O número mora no objeto (adesivo no porta-guardanapo ou plaquinha), nunca pregado na mesa. A conta no celular abre por token (`ea:comanda:<slug>`).
 - Fechar a comanda manda o total da tela: se entrou pedido nesse meio-tempo, o banco recusa em vez de cobrar errado.
 - Garçom usa o login do dono (não há acesso separado). Fora por enquanto: pagamento online, impressão na cozinha e divisão da conta.
+- Importar loja (`/plataforma`, só admin): um arquivo `.json` com tudo dentro (textos, cores, cardápio ou serviços, imagens em base64) cria o
+  negócio montado. Formato e conferência em `src/lib/importar.ts`; gravação em `src/lib/criarLoja.ts`, que desfaz tudo se falhar. Item sem
+  preço entra desligado: preço nunca é inventado.
 - Telas dentro de uma aba do painel usam `useTelas` (voltar do celular) e `definirTopo` (título no topo).
 - Fim do teste: só `teste` com `vence_em` passado sai do ar (`privado.situacao_no_ar`, espelhada em `src/lib/plano.ts`); a página mostra
   "Voltamos em breve" sem falar em pagamento. Plano `ativo` vencido continua no ar até o admin suspender;
