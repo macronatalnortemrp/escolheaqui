@@ -30,6 +30,8 @@ export const ERROS: Record<string, string> = {
   ENDERECO_OBRIGATORIO: 'Digite o endereço.',
   PREMIO_OUTRO_TELEFONE: 'Este prêmio é de outro WhatsApp. Digite o mesmo número do seu cartão ou guarde o prêmio para depois.',
   PREMIO_INDISPONIVEL: 'Este prêmio já foi usado ou venceu. Confira o total novo e confirme de novo.',
+  QR_INVALIDO: 'Este QR code não vale mais. Chame um atendente para fazer o pedido.',
+  MUITOS_PEDIDOS: 'Chegaram pedidos demais de uma vez. Chame um atendente para fazer o seu.',
   NEGOCIO_INDISPONIVEL: 'Esta página está fora do ar no momento.',
 };
 

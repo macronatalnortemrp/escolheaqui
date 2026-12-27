@@ -613,4 +613,158 @@ select testes.confere((select vence_em = privado.hoje() + 45 and origem = 'convi
 delete from negocios where slug in ('barbearia-do-ze', 'convidada');
 select set_config('request.jwt.claim.sub', '', false);
 
+-- ---------------------------------------------------------------- comandas e pedidos na mesa (0015)
+do $$
+declare v_neg uuid; v_item uuid; v_var uuid;
+begin
+  v_neg := (_criar_negocio('Lanche da Praça', 'lanche-da-praca', '84922223333', 'comida', 'ativo')->>'negocio_id')::uuid;
+  insert into itens (negocio_id, tipo, nome, preco_centavos) values (v_neg, 'produto', 'X-Bacon', 2600) returning id into v_item;
+  insert into testes.ids values ('praca', v_neg), ('xbacon', v_item);
+  insert into itens (negocio_id, tipo, nome, preco_centavos) values (v_neg, 'produto', 'Suco', 900) returning id into v_item;
+  insert into variacoes (negocio_id, item_id, tamanho, estoque) values (v_neg, v_item, '300 ml', 10) returning id into v_var;
+  insert into testes.ids values ('suco', v_item), ('suco300', v_var);
+  insert into membros (negocio_id, usuario_id) values (v_neg, '00000000-0000-0000-0000-0000000000c1'),
+    ((select valor::uuid from testes.ids where chave = 'comida'), '00000000-0000-0000-0000-0000000000c2');
+end $$;
+create function testes.v(p text) returns text language sql stable as $$ select valor from testes.ids where chave = p $$;
+-- Itens de um pedido: x lanches e y sucos
+create function testes.itens(x int, y int) returns jsonb language sql stable as $$
+  select (case when x > 0 then jsonb_build_array(jsonb_build_object('item_id', testes.v('xbacon'), 'quantidade', x)) else '[]' end)
+      || (case when y > 0 then jsonb_build_array(jsonb_build_object('item_id', testes.v('suco'), 'variacao_id', testes.v('suco300'), 'quantidade', y)) else '[]' end)
+$$;
+create function testes.lancar(p jsonb) returns jsonb language sql as $$ select lancar_pedido_mesa(testes.v('praca')::uuid, p) $$;
+create function testes.comanda(p_mesa int) returns uuid language sql stable as $$
+  select id from comandas where negocio_id = testes.v('praca')::uuid and numero = p_mesa and status = 'aberta' $$;
+create function testes.estoque() returns int language sql stable as $$ select estoque from variacoes where id = testes.v('suco300')::uuid $$;
+create function testes.fat(p text) returns int language sql stable as $$
+  select (faturamento_pedidos(testes.v('praca')::uuid, (now() at time zone 'America/Fortaleza')::date - 1, (now() at time zone 'America/Fortaleza')::date)->'resumo'->>p)::int $$;
+grant execute on all functions in schema testes to anon, authenticated;
+
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000c1', false);
+set role authenticated;
+select testes.espera_erro($$select testes.lancar(jsonb_build_object('mesa', 5, 'itens', testes.itens(1, 0)))$$, 'COMANDAS_DESLIGADAS');
+insert into atendimento_mesa (negocio_id, ativo) values (testes.v('praca')::uuid, true);
+
+-- Equipe lança: a mesma mesa soma na mesma conta
+select testes.lancar(jsonb_build_object('mesa', 5, 'itens', testes.itens(2, 1)));
+select testes.lancar(jsonb_build_object('mesa', 5, 'cliente_nome', 'João', 'itens', testes.itens(0, 2)));
+select testes.confere((select count(*) from comandas where numero = 5) = 1 and (select nome from comandas where numero = 5) = 'João', 'mesa: dois pedidos, uma comanda só');
+select testes.confere((select sum(total_centavos) from pedidos where comanda_id = testes.comanda(5)) = 7900, 'mesa: preço vem do banco');
+select testes.confere(testes.estoque() = 7, 'mesa: baixa o estoque');
+select testes.confere(testes.fat('faturado') = 0 and testes.fat('comandas_abertas_centavos') = 7900, 'mesa: conta aberta ainda não é venda');
+select testes.espera_erro($$select testes.lancar(jsonb_build_object('itens', testes.itens(1, 0)))$$, 'NOME_OBRIGATORIO');
+select testes.espera_erro($$select testes.lancar(jsonb_build_object('mesa', 5, 'itens', '[]'::jsonb))$$, 'PEDIDO_VAZIO');
+select testes.lancar(jsonb_build_object('cliente_nome', 'Carla', 'itens', testes.itens(1, 0)));
+select testes.lancar(jsonb_build_object('cliente_nome', 'Carla', 'itens', testes.itens(1, 0)));
+select testes.confere((select count(*) from comandas where nome = 'Carla') = 2, 'mesa: só com o nome, cada uma tem a sua conta');
+
+-- Corrigir: tirar item, mudar de mesa, juntar
+select tirar_item((select id from pedidos where comanda_id = testes.comanda(5) order by numero limit 1), 0, 'X-Bacon', 1);
+select testes.confere((select sum(total_centavos) from pedidos where comanda_id = testes.comanda(5)) = 5300, 'mesa: tirar 1 de 2 refaz o total');
+select tirar_item((select id from pedidos where comanda_id = testes.comanda(5) order by numero desc limit 1), 0, 'Suco', 2);
+select testes.confere(testes.estoque() = 9 and (select count(*) from pedidos where comanda_id = testes.comanda(5) and status = 'cancelado') = 1,
+  'mesa: tirar o último item cancela o pedido e devolve o estoque uma vez só');
+select testes.espera_erro($$select tirar_item((select id from pedidos where comanda_id = testes.comanda(5) order by numero limit 1), 0, 'Suco', 1)$$, 'CONTA_MUDOU');
+select testes.lancar(jsonb_build_object('mesa', 2, 'itens', testes.itens(1, 0)));
+select testes.espera_erro($$select mudar_comanda(testes.comanda(2), 5, '')$$, 'MESA_OCUPADA');
+select mudar_comanda(testes.comanda(2), 7, 'Bia');
+select juntar_comandas(testes.comanda(7), testes.comanda(5));
+select testes.confere(testes.comanda(7) is null and (select sum(total_centavos) from pedidos where comanda_id = testes.comanda(5) and status <> 'cancelado') = 6100,
+  'mesa: juntar passa os pedidos e libera o número');
+
+-- Fechar, reabrir e cancelar
+select testes.espera_erro($$select fechar_comanda(testes.comanda(5), 'pix', 5300)$$, 'CONTA_MUDOU');
+select testes.espera_erro($$select fechar_comanda(testes.comanda(5), null, 6100)$$, 'PAGAMENTO_INVALIDO');
+insert into testes.ids select 'c5', testes.comanda(5);
+select fechar_comanda(testes.v('c5')::uuid, 'pix', 6100);
+select testes.confere(testes.fat('faturado') = 6100 and testes.fat('mesas') = 2 and testes.fat('em_andamento') = 0, 'mesa: fechou, virou venda');
+select testes.espera_erro($$select fechar_comanda(testes.v('c5')::uuid, 'pix', 0)$$, 'COMANDA_FECHADA');
+select testes.lancar(jsonb_build_object('mesa', 5, 'itens', testes.itens(0, 1)));
+select testes.confere(testes.comanda(5) <> testes.v('c5')::uuid, 'mesa: depois de fechar, o próximo pedido abre conta nova');
+select testes.espera_erro($$select reabrir_comanda(testes.v('c5')::uuid)$$, 'MESA_OCUPADA');
+select cancelar_comanda(testes.comanda(5));
+select testes.confere(testes.estoque() = 9, 'mesa: cancelar a comanda devolve o estoque');
+select reabrir_comanda(testes.v('c5')::uuid);
+select testes.confere(testes.fat('faturado') = 0 and testes.comanda(5) = testes.v('c5')::uuid, 'mesa: reabrir tira a venda do faturamento');
+select testes.espera_erro($$insert into comandas (negocio_id, numero) values (testes.v('praca')::uuid, 9)$$, 'row-level security');
+reset role;
+
+-- Outro dono não vê nem mexe
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000c2', false);
+set role authenticated;
+select testes.confere((select count(*) from comandas) = 0 and (select count(*) from atendimento_mesa) = 0, 'mesa: outro dono não vê as comandas');
+select testes.espera_erro($$select fechar_comanda(testes.v('c5')::uuid, 'pix', 6100)$$, 'SEM_PERMISSAO');
+select testes.espera_erro($$select reabrir_comanda(testes.v('c5')::uuid)$$, 'SEM_PERMISSAO');
+select testes.espera_erro($$select tirar_item((select id from pedidos limit 1), 0, 'X-Bacon', 1)$$, 'SEM_PERMISSAO');
+select testes.espera_erro($$select codigos_das_mesas(testes.v('praca')::uuid)$$, 'SEM_PERMISSAO');
+select testes.espera_erro($$select testes.lancar(jsonb_build_object('comanda_id', testes.v('c5'), 'itens', testes.itens(1, 0)))$$, 'SEM_PERMISSAO');
+reset role;
+
+-- QR code
+insert into testes.ids select 'cod' || (x->>'mesa'), x->>'codigo' from (select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000c1', false)) s,
+  jsonb_array_elements(codigos_das_mesas(testes.v('praca')::uuid)) x;
+select set_config('request.jwt.claim.sub', '', false);
+set role anon;
+select testes.confere(mesa_do_qr('lanche-da-praca', 8, testes.v('cod8')) is null, 'QR: desligado não vale');
+select testes.confere((select count(*) from comandas) = 0 and (select count(*) from atendimento_mesa) = 0, 'QR: visitante não lê comandas nem o segredo');
+select testes.espera_erro($$select lancar_pedido_mesa(testes.v('praca')::uuid, '{}')$$, 'permission denied');
+reset role;
+update atendimento_mesa set qr = true where negocio_id = testes.v('praca')::uuid;
+create function testes.pedir(p_mesa int, p_token text, p_nome text, p_pag text default null) returns jsonb language sql as $$
+  select pedir_na_mesa('lanche-da-praca', jsonb_build_object('mesa', p_mesa, 'codigo', testes.v('cod' || p_mesa), 'comanda', p_token,
+    'cliente_nome', p_nome, 'pagamento', p_pag, 'itens', testes.itens(1, 0))) $$;
+grant execute on all functions in schema testes to anon, authenticated;
+set role anon;
+select testes.confere(mesa_do_qr('lanche-da-praca', 8, testes.v('cod7')) is null and mesa_do_qr('lanche-da-praca', 8, testes.v('cod8'))->>'mesa' = '8', 'QR: o código de uma mesa não serve em outra');
+create temp table qr1 as select testes.pedir(8, null, null) as r;
+select testes.confere((select not (r->>'aceito')::boolean from qr1), 'QR: pedido espera o dono aceitar');
+select testes.confere((select testes.pedir(8, null, 'Ana')->>'comanda') = (select r->>'comanda' from qr1), 'QR: quem está na mesma mesa cai na mesma conta');
+select testes.confere((select conta_da_mesa('lanche-da-praca', r->>'comanda')->>'total_centavos' from qr1)::int = 5200, 'QR: o cliente vê a conta');
+select testes.confere(conta_da_mesa('chapa-quente', (select r->>'comanda' from qr1)) is null, 'QR: a conta não abre por outro negócio');
+select testes.espera_erro($$select testes.pedir(0, null, '')$$, 'NOME_OBRIGATORIO');
+insert into qr1 select testes.pedir(0, null, 'Duda');
+reset role;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000c1', false);
+set role authenticated;
+select testes.espera_erro($$select fechar_comanda(testes.comanda(8), 'pix', 5200)$$, 'PEDIDO_SEM_ACEITE');
+select testes.confere(testes.fat('comandas_abertas_centavos') = 6100 + 5200, 'QR: o que falta aceitar não soma nas contas abertas');
+update pedidos set aceito = true, status = 'separando' where comanda_id = testes.comanda(8) and cliente_nome = 'Ana';
+update pedidos set status = 'cancelado' where comanda_id = testes.comanda(8) and cliente_nome = '';
+select testes.confere(testes.comanda(8) is not null, 'QR: recusar um pedido não fecha a conta que tem outro');
+select juntar_comandas(testes.comanda(8), testes.comanda(5));
+reset role;
+set role anon;
+select testes.confere((select conta_da_mesa('lanche-da-praca', r->>'comanda')->>'mesa' from qr1 limit 1) = '5', 'QR: conta juntada, o celular acompanha a nova');
+select testes.confere((select testes.pedir(8, r->>'comanda', 'Ana')->>'comanda' from qr1 limit 1) <> (select r->>'comanda' from qr1 limit 1), 'QR: e o próximo pedido entra nela');
+reset role;
+select testes.confere((select count(*) from pedidos where comanda_id = testes.comanda(5) and origem = 'qr' and not aceito and status = 'novo') = 1, 'QR: pedido novo na conta juntada');
+-- Recusar o único pedido some com a conta
+update pedidos set status = 'cancelado' where cliente_nome = 'Duda';
+select testes.confere((select status from comandas where nome = 'Duda') = 'cancelada', 'QR: recusar o único pedido encerra a conta');
+
+-- Pagamento na hora, entrada direta: tudo pago e entregue fecha sozinho
+update atendimento_mesa set pagamento = 'na_hora', aceite = 'automatico' where negocio_id = testes.v('praca')::uuid;
+set role anon;
+select testes.espera_erro($$select testes.pedir(3, null, 'Leo')$$, 'PAGAMENTO_INVALIDO');
+select testes.confere((testes.pedir(3, null, 'Leo', 'pix')->>'aceito')::boolean, 'na hora: entra direto quando o dono quer');
+reset role;
+set role authenticated;
+update pedidos set pago_em = now() where comanda_id = testes.comanda(3);
+select testes.confere(testes.comanda(3) is not null, 'na hora: pago mas não entregue segue aberta');
+update pedidos set status = 'concluido' where comanda_id = testes.comanda(3);
+select testes.confere(testes.comanda(3) is null and testes.fat('faturado') = 2600, 'na hora: pago e entregue fecha sozinho e é venda');
+select testes.lancar(jsonb_build_object('mesa', 4, 'pagamento', 'dinheiro', 'itens', testes.itens(1, 0)));
+select testes.espera_erro($$select cancelar_comanda(testes.comanda(4))$$, 'COMANDA_PAGA');
+select fechar_comanda(testes.comanda(4), null, 0);
+select testes.confere(testes.fat('faturado') = 5200, 'na hora: conta já paga fecha sem pedir pagamento');
+reset role;
+set role anon;
+select testes.confere((select count(*) from (select testes.pedir(9, null, 'Teo', 'pix') from generate_series(1, 10)) x) = 10, 'QR: dez pedidos seguidos passam');
+select testes.espera_erro($$select testes.pedir(9, null, 'Teo', 'pix')$$, 'MUITOS_PEDIDOS');
+select testes.espera_erro($$select criar_pedido('lanche-da-praca', jsonb_build_object('cliente_nome', 'Zé', 'cliente_tel', '84999990000', 'pagamento', 'pix', 'entrega', 'mesa', 'itens', testes.itens(1, 0)))$$, 'ENTREGA_INVALIDA');
+reset role;
+delete from negocios where id = testes.v('praca')::uuid;
+select testes.confere((select count(*) from comandas) = 0, 'apagar o negócio leva as comandas');
+select set_config('request.jwt.claim.sub', '', false);
+
 \echo 'TODOS OS TESTES DO BANCO PASSARAM'

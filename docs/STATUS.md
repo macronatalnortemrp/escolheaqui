@@ -35,6 +35,11 @@
   página pausada no fim do teste e plataforma com Ativar plano. Migração 0014 aplicada e Edge Function
   `cadastro` publicada em 24/12/2026; o cadastro foi testado com o banco real antes do merge.
 
+- Comandas e pedidos na mesa, para lanchonete (27/12/2026): comanda por número ou nome, lançar pedido pela equipe, QR code da mesa com aceite,
+  fila única com espera e aviso sonoro, fechar a conta com QR code do Pix, juntar, mudar de mesa, tirar item, reabrir, arte para imprimir e
+  vendas da mesa no faturamento. Começa desligado. Antes do merge: aplicar a migração 0015.
+  Testado com o banco local de verdade (Postgres e PostgREST) no navegador; falta testar no site real, com celular lendo o QR code impresso.
+
 ## Pela metade
 - Indicação (chame um amigo): planejada, ainda não programada. Usa os mesmos cartões e prêmios da fidelidade.
 - Fases 2 e 3 prontas no PR 2 (faturamento de pedidos; esqueci minha senha; serviços por profissional; folgas e feriados).

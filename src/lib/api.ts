@@ -6,6 +6,8 @@ import type { AgendamentoCriado, PedidoCriado } from './whatsapp.ts';
 import { lerEntrega, type ConfigEntrega, type GrupoProduto, type Produto, type Variacao } from './sacola.ts';
 import { CAMPOS_PROGRAMA, type Cartao, type Programa } from './fidelidade.ts';
 import { situacaoDoPlano, type Status } from './plano.ts';
+import type { FormaPagamento, ItemDaConta } from './mesa.ts';
+import type { StatusPedido } from './mensagens.ts';
 import { CAMPOS_IDENTIDADE, type Identidade } from './identidade.ts';
 
 export interface Negocio {
@@ -140,17 +142,15 @@ interface LinhaItem {
     opcoes: { id: string; nome: string; preco_extra_centavos: number; ativo: boolean; ordem: number }[] }[];
 }
 
-/** Catálogo da loja ou cardápio: só o que está ligado, com fotos, variações e opções em ordem. */
-async function carregarLoja(negocio: Negocio): Promise<DadosLoja> {
-  const [categorias, itens, identidade, programa] = await Promise.all([
-    supabase.from('categorias').select('id, nome').eq('negocio_id', negocio.id).order('ordem').order('nome'),
+/** Categorias e itens ligados, com fotos, variações e opções em ordem. */
+export async function carregarCatalogo(negocioId: string): Promise<{ categorias: Categoria[]; produtos: Produto[] }> {
+  const [categorias, itens] = await Promise.all([
+    supabase.from('categorias').select('id, nome').eq('negocio_id', negocioId).order('ordem').order('nome'),
     supabase.from('itens')
       .select('id, categoria_id, nome, descricao, preco_centavos, preco_promo_centavos, fotos(url, ordem), '
         + 'variacoes(id, cor, tamanho, estoque, preco_extra_centavos, ativo), '
         + 'grupos_opcoes(id, nome, min, max, ordem, opcoes(id, nome, preco_extra_centavos, ativo, ordem))')
-      .eq('negocio_id', negocio.id).eq('tipo', 'produto').eq('ativo', true).order('ordem').order('nome'),
-    supabase.from('identidades').select(CAMPOS_IDENTIDADE).eq('negocio_id', negocio.id).maybeSingle(),
-    buscarPrograma(negocio.id),
+      .eq('negocio_id', negocioId).eq('tipo', 'produto').eq('ativo', true).order('ordem').order('nome'),
   ]);
   for (const r of [categorias, itens]) if (r.error) throw r.error;
   const porOrdem = <T extends { ordem: number }>(a: T, b: T) => a.ordem - b.ordem;
@@ -166,14 +166,17 @@ async function carregarLoja(negocio: Negocio): Promise<DadosLoja> {
         .map((o) => ({ id: o.id, nome: o.nome, preco_extra_centavos: o.preco_extra_centavos })),
     })).filter((g) => g.opcoes.length > 0),
   }));
+  return { categorias: (categorias.data ?? []) as Categoria[], produtos };
+}
 
-  return {
-    negocio,
-    identidade: (identidade.data ?? null) as Identidade | null,
-    programa,
-    categorias: (categorias.data ?? []) as Categoria[],
-    produtos,
-  };
+/** Página da loja ou cardápio. */
+async function carregarLoja(negocio: Negocio): Promise<DadosLoja> {
+  const [catalogo, identidade, programa] = await Promise.all([
+    carregarCatalogo(negocio.id),
+    supabase.from('identidades').select(CAMPOS_IDENTIDADE).eq('negocio_id', negocio.id).maybeSingle(),
+    buscarPrograma(negocio.id),
+  ]);
+  return { negocio, identidade: (identidade.data ?? null) as Identidade | null, programa, ...catalogo };
 }
 
 /** Dias em que ninguém atende por folga ou feriado. Se falhar, a página segue sem marcar nada como fechado. */
@@ -214,8 +217,10 @@ export async function reservar(slug: string, dados: PedidoAgendamento): Promise<
   return data as AgendamentoCriado;
 }
 
+export interface ItemParaPedir { item_id: string; variacao_id: string | null; quantidade: number; opcoes: string[]; observacao?: string }
+
 export interface DadosPedido {
-  itens: { item_id: string; variacao_id: string | null; quantidade: number; opcoes: string[]; observacao?: string }[];
+  itens: ItemParaPedir[];
   entrega: 'retirada' | 'entrega';
   bairro?: string;
   endereco?: string;
@@ -233,4 +238,48 @@ export async function fazerPedido(slug: string, dados: DadosPedido): Promise<Ped
   const { data, error } = await supabase.rpc('criar_pedido', { p_slug: slug, p_dados: dados });
   if (error) throw error;
   return data as PedidoCriado;
+}
+
+// ------------------------------------------------------------------ pedido na mesa, pelo QR code
+/** O que o QR code abre: o número (0 = sem número) e como o dono escolheu atender. */
+export interface MesaAberta { mesa: number; aceite: 'manual' | 'automatico'; pagamento: 'final' | 'na_hora' }
+
+/** null = QR code que não vale (trocado, desligado ou de um número que não existe mais). */
+export async function buscarMesa(slug: string, mesa: number, codigo: string): Promise<MesaAberta | null> {
+  const { data, error } = await supabase.rpc('mesa_do_qr', { p_slug: slug, p_mesa: mesa, p_codigo: codigo });
+  if (error) throw error;
+  return (data as MesaAberta | null) ?? null;
+}
+
+export interface DadosPedidoMesa {
+  mesa: number;
+  codigo: string;
+  /** Token da conta que este celular já tem aberta. */
+  comanda?: string;
+  cliente_nome?: string;
+  observacao?: string;
+  pagamento?: FormaPagamento;
+  itens: ItemParaPedir[];
+}
+
+export async function pedirNaMesa(slug: string, dados: DadosPedidoMesa): Promise<{ comanda: string; numero: number; total_centavos: number; aceito: boolean }> {
+  const { data, error } = await supabase.rpc('pedir_na_mesa', { p_slug: slug, p_dados: dados });
+  if (error) throw error;
+  return data;
+}
+
+export interface ContaDaMesa {
+  mesa: number | null;
+  nome: string;
+  status: 'aberta' | 'fechada' | 'cancelada' | 'juntada';
+  total_centavos: number;
+  a_pagar_centavos: number;
+  /** Do mais novo para o mais antigo. */
+  pedidos: { id: string; numero: number; criado_em: string; status: StatusPedido; aceito: boolean; pago: boolean; pagamento: FormaPagamento | null; total_centavos: number; itens: ItemDaConta[] }[];
+}
+
+export async function buscarConta(slug: string, token: string): Promise<ContaDaMesa | null> {
+  const { data, error } = await supabase.rpc('conta_da_mesa', { p_slug: slug, p_token: token });
+  if (error) throw error;
+  return (data as ContaDaMesa | null) ?? null;
 }

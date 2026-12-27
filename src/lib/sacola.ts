@@ -129,6 +129,11 @@ export function subtotal(sacola: LinhaSacola[], produtos: Produto[]): number {
 
 export const quantidadeTotal = (sacola: LinhaSacola[]) => sacola.reduce((s, l) => s + l.quantidade, 0);
 
+/** As linhas do jeito que o banco espera receber. */
+export const itensParaPedir = (sacola: LinhaSacola[]) => sacola.map((l) => ({
+  item_id: l.item_id, variacao_id: l.variacao_id, quantidade: l.quantidade, opcoes: l.opcoes, observacao: l.observacao || undefined,
+}));
+
 /** Taxa de entrega igual à do banco: bairro da lista (sem diferenciar maiúsculas) ou a taxa padrão. */
 export function taxaDoBairro(e: ConfigEntrega, bairro: string): number {
   const b = bairro.trim().toLowerCase();
