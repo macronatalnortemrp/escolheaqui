@@ -1,16 +1,16 @@
 // Página pública de pedidos: escolheaqui.pages.dev/<slug> (loja de roupa, lanchonete...)
 // Fluxo: catálogo → produto (cor, tamanho, adicionais) → sacola (entrega, pagamento, dados) → pedido feito (envio no WhatsApp).
+// Quem abre pelo QR code da mesa vê o mesmo catálogo, mas confirma e acompanha a conta em PedidoNaMesa.tsx.
 // A sacola fica guardada no aparelho; o preço final é sempre o que o banco calcular (criar_pedido).
-import { useEffect, useMemo, useRef, useState, type UIEvent } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { fazerPedido, type DadosLoja } from '../lib/api.ts';
 import { brl, numeroPedido, soDigitos } from '../lib/formatar.ts';
 import { paraCentavos } from '../lib/painel.ts';
-import { pixCopiaECola } from '../lib/pix.ts';
 import { mensagemDeErro } from '../lib/supabase.ts';
 import { linkWhatsApp, mensagemPedido, type PedidoCriado } from '../lib/whatsapp.ts';
 import {
-  acharVariacao, adicionar, coresETamanhos, detalhesDaLinha, esgotada, faltaEscolher, limparSacola, precoBase,
-  precoUnitario, quantidadeTotal, subtotal, taxaDoBairro, type LinhaSacola, type Produto,
+  adicionar, detalhesDaLinha, esgotada, itensParaPedir, limparSacola, precoUnitario, quantidadeTotal, subtotal, taxaDoBairro,
+  type LinhaSacola, type Produto,
 } from '../lib/sacola.ts';
 import { BarraFlutuante } from '../componentes/BarraFlutuante.tsx';
 import { Capa } from '../componentes/Capa.tsx';
@@ -19,21 +19,18 @@ import { descontoDoPremio, unidadeDo } from '../lib/fidelidade.ts';
 import { useCartao } from '../lib/useCartao.ts';
 import { textosDoNegocio } from '../lib/segmentos.ts';
 import { Escolha } from '../componentes/Escolha.tsx';
-import { GrupoOpcoes } from '../componentes/GrupoOpcoes.tsx';
-import { Quantidade } from '../componentes/Quantidade.tsx';
+import { CaixaPix } from '../componentes/CaixaPix.tsx';
+import { LinhasSacola } from '../componentes/LinhasSacola.tsx';
 import { Talao } from '../componentes/Talao.tsx';
+import { useMesa } from '../lib/useMesa.ts';
+import { ConfirmarNaMesa, ContaNaMesa, FaixaDaMesa } from './PedidoNaMesa.tsx';
+import { Preco, TelaProduto, Voltar } from './TelaProduto.tsx';
 
-type Etapa = 'cartao' | 'catalogo' | 'produto' | 'sacola' | 'enviado';
+type Etapa = 'cartao' | 'catalogo' | 'produto' | 'sacola' | 'enviado' | 'conta';
 type Pagamento = 'pix' | 'cartao' | 'dinheiro';
 
 const NOME_PAGAMENTO: Record<Pagamento, string> = { pix: 'Pix', cartao: 'Cartão', dinheiro: 'Dinheiro' };
 const OUTRO_BAIRRO = '__outro__';
-
-const Voltar = ({ aoClicar }: { aoClicar: () => void }) => (
-  <button type="button" className="voltar" aria-label="Voltar" onClick={aoClicar}>
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
-  </button>
-);
 
 const semCentavos = (c: number) => brl(c).replace('R$ ', '');
 
@@ -47,133 +44,7 @@ function guardar(chave: string, valor: unknown) {
   try { localStorage.setItem(chave, JSON.stringify(valor)); } catch { /* modo anônimo: segue sem guardar */ }
 }
 
-/** Preço com a promoção: o antigo riscado ao lado */
-function Preco({ p }: { p: Produto }) {
-  return (
-    <span className="preco">
-      {p.preco_promo_centavos !== null && <s>{brl(p.preco_centavos)}</s>}
-      <strong>{p.variacoes.some((v) => v.preco_extra_centavos > 0) ? 'a partir de ' : ''}{brl(precoBase(p) + Math.min(0, ...p.variacoes.map((v) => v.preco_extra_centavos)))}</strong>
-    </span>
-  );
-}
-
 const tudoEsgotado = (p: Produto) => p.variacoes.length > 0 && p.variacoes.every((v) => esgotada(v));
-
-// ------------------------------------------------------------------ produto
-function TelaProduto({ p, comida, pedeObs, aoAdicionar, aoVoltar }: {
-  p: Produto;
-  comida: boolean;
-  pedeObs: boolean;
-  aoAdicionar: (l: Omit<LinhaSacola, 'chave'>) => void;
-  aoVoltar: () => void;
-}) {
-  const { cores, tamanhos } = useMemo(() => coresETamanhos(p.variacoes), [p.variacoes]);
-  const [cor, setCor] = useState<string | null>(cores.length === 1 ? cores[0] : null);
-  const [tamanho, setTamanho] = useState<string | null>(tamanhos.length === 1 ? tamanhos[0] : null);
-  const [opcoes, setOpcoes] = useState<Record<string, string[]>>({});
-  const [obs, setObs] = useState('');
-  const [qtd, setQtd] = useState(1);
-  const [erro, setErro] = useState('');
-  const [foto, setFoto] = useState(0);
-
-  const variacao = p.variacoes.length ? acharVariacao(p.variacoes, cores.length ? cor : null, tamanhos.length ? tamanho : null) : null;
-  const escolhidas = Object.values(opcoes).flat();
-  const falta = faltaEscolher(p, variacao?.id ?? null, escolhidas);
-  const maximo = Math.min(99, variacao?.estoque ?? 99);
-  const unit = precoUnitario(p, variacao?.id ?? null, escolhidas);
-
-  useEffect(() => { setErro(''); }, [cor, tamanho, opcoes]);
-  useEffect(() => { if (qtd > maximo && maximo > 0) setQtd(maximo); }, [maximo, qtd]);
-
-  // Um tamanho fica riscado quando não existe na cor escolhida ou acabou
-  const tamanhoDisponivel = (t: string) => {
-    const v = acharVariacao(p.variacoes, cores.length ? cor : null, t);
-    return cores.length && !cor ? p.variacoes.some((x) => x.tamanho === t && !esgotada(x)) : !!v && !esgotada(v);
-  };
-  const corDisponivel = (c: string) => p.variacoes.some((x) => x.cor === c && !esgotada(x));
-
-  const rolarFoto = (e: UIEvent<HTMLDivElement>) => {
-    const el = e.currentTarget;
-    setFoto(Math.round(el.scrollLeft / Math.max(1, el.clientWidth)));
-  };
-
-  function confirmar() {
-    if (falta) return setErro(falta);
-    aoAdicionar({ item_id: p.id, variacao_id: variacao?.id ?? null, opcoes: escolhidas, observacao: obs, quantidade: qtd });
-  }
-
-  return (
-    <div className="pagina">
-      <div className="topo"><Voltar aoClicar={aoVoltar} /></div>
-      {p.fotos.length > 0 && (
-        <div className="galeria-caixa">
-          <div className="galeria" onScroll={rolarFoto}>
-            {p.fotos.map((u, i) => <img key={u} src={u} alt={i === 0 ? p.nome : `${p.nome}, foto ${i + 1}`} loading={i ? 'lazy' : 'eager'} />)}
-          </div>
-          {p.fotos.length > 1 && (
-            <div className="pontos" aria-hidden="true">{p.fotos.map((u, i) => <span key={u} className={i === foto ? 'ativo' : ''} />)}</div>
-          )}
-        </div>
-      )}
-      <div className="conteudo">
-        <div className="produto-cabeca">
-          <h1 className="titulo produto-titulo">{p.nome}</h1>
-          <Preco p={p} />
-          {p.descricao && <p className="produto-descricao">{p.descricao}</p>}
-        </div>
-
-        {cores.length > 0 && (
-          <fieldset className="grupo">
-            <legend><span>Cor{cor ? `: ${cor}` : ''}</span></legend>
-            <div className="escolhas">
-              {cores.map((c) => (
-                <Escolha key={c} selecionado={cor === c} desabilitado={!corDisponivel(c)} rotulo={corDisponivel(c) ? undefined : `${c}, esgotada`}
-                  aoEscolher={() => { setCor(c); if (tamanho && !acharVariacao(p.variacoes, c, tamanho)) setTamanho(null); }}>{c}</Escolha>
-              ))}
-            </div>
-          </fieldset>
-        )}
-        {tamanhos.length > 0 && (
-          <fieldset className="grupo">
-            <legend><span>Tamanho</span></legend>
-            <div className="escolhas">
-              {tamanhos.map((t) => (
-                <Escolha key={t} selecionado={tamanho === t} desabilitado={!tamanhoDisponivel(t)} rotulo={tamanhoDisponivel(t) ? undefined : `${t}, esgotado`}
-                  aoEscolher={() => setTamanho(t)}>{t}</Escolha>
-              ))}
-            </div>
-          </fieldset>
-        )}
-        {variacao && variacao.estoque !== null && variacao.estoque > 0 && variacao.estoque <= 3 && (
-          <p className="aviso-suave">{variacao.estoque === 1 ? 'Última peça' : `Últimas ${variacao.estoque} peças`} nessa opção.</p>
-        )}
-
-        {p.grupos.map((g) => (
-          <GrupoOpcoes key={g.id} nome={g.nome} min={g.min} max={g.max} opcoes={g.opcoes}
-            escolhidas={opcoes[g.id] ?? []} aoMudar={(ids) => setOpcoes((o) => ({ ...o, [g.id]: ids }))} />
-        ))}
-
-        {pedeObs && (
-          <label className="campo">Alguma observação? (opcional)
-            <input value={obs} onChange={(e) => setObs(e.target.value)} maxLength={140} placeholder={comida ? 'Ex.: sem cebola' : 'Ex.: é para presente'} />
-          </label>
-        )}
-
-        <div className="linha-quantidade">
-          <span className="rotulo">Quantidade</span>
-          <Quantidade valor={qtd} aoMudar={setQtd} max={Math.max(1, maximo)} />
-        </div>
-        {erro && <p className="erro" role="alert">{erro}</p>}
-      </div>
-      <BarraFlutuante
-        rotulo={falta ?? `${qtd} × ${p.nome}`}
-        valor={brl(unit * qtd)}
-        acao={comida ? 'Adicionar' : 'Pôr na sacola'}
-        aoClicar={confirmar}
-      />
-    </div>
-  );
-}
 
 // ------------------------------------------------------------------ página
 export function Loja({ dados }: { dados: DadosLoja }) {
@@ -188,6 +59,8 @@ export function Loja({ dados }: { dados: DadosLoja }) {
 
   const unidade = unidadeDo(negocio);
   const cartao = useCartao(negocio.slug, () => setEtapa('cartao'));
+  const mesa = useMesa(negocio.slug, comida, () => setEtapa('catalogo'));
+  const naMesa = Boolean(mesa.aberta) || mesa.situacao === 'carregando';
   const [etapa, setEtapa] = useState<Etapa>(cartao.veioDoLink ? 'cartao' : 'catalogo');
   const [aberto, setAberto] = useState<Produto | null>(null);
   const [sacola, setSacola] = useState<LinhaSacola[]>(() => limparSacola(lerGuardado(chaveSacola, []), produtos));
@@ -208,7 +81,6 @@ export function Loja({ dados }: { dados: DadosLoja }) {
   const [erro, setErro] = useState('');
   const [enviando, setEnviando] = useState(false);
   const [pedido, setPedido] = useState<{ criado: PedidoCriado; bairro: string; endereco: string; troco?: number; obs: string; nome: string; tel: string } | null>(null);
-  const [copiado, setCopiado] = useState(false);
   const [categoriaAtiva, setCategoriaAtiva] = useState<string | null>(null);
   const secoes = useRef<Record<string, HTMLElement | null>>({});
 
@@ -292,7 +164,7 @@ export function Loja({ dados }: { dados: DadosLoja }) {
     setErro('');
     try {
       const criado = await fazerPedido(negocio.slug, {
-        itens: sacola.map((l) => ({ item_id: l.item_id, variacao_id: l.variacao_id, quantidade: l.quantidade, opcoes: l.opcoes, observacao: l.observacao || undefined })),
+        itens: itensParaPedir(sacola),
         entrega: tipoEntrega,
         bairro: tipoEntrega === 'entrega' ? nomeBairro.trim() : undefined,
         endereco: tipoEntrega === 'entrega' ? endereco.trim() : undefined,
@@ -325,6 +197,10 @@ export function Loja({ dados }: { dados: DadosLoja }) {
       acao={comida ? 'Fazer pedido' : 'Ver as peças'} aoSair={voltar} />;
   }
 
+  if (mesa.aberta && etapa === 'conta') {
+    return <ContaNaMesa negocio={negocio} mesa={mesa} aoPedirMais={() => ir('catalogo')} />;
+  }
+
   if (etapa === 'produto' && aberto) {
     return (
       <TelaProduto key={aberto.id} p={aberto} comida={comida} pedeObs={pedeObs} aoVoltar={voltar}
@@ -336,6 +212,11 @@ export function Loja({ dados }: { dados: DadosLoja }) {
     );
   }
 
+  if (mesa.aberta && etapa === 'sacola') {
+    return <ConfirmarNaMesa negocio={negocio} mesa={mesa} produtos={produtos} sacola={sacola} aoMudar={setSacola} aoVoltar={voltar}
+      aoPedir={() => { setSacola([]); window.history.replaceState({ etapa: 'conta' }, '', window.location.pathname); setEtapa('conta'); window.scrollTo(0, 0); }} />;
+  }
+
   if (etapa === 'sacola') {
     return (
       <div className="pagina">
@@ -343,29 +224,7 @@ export function Loja({ dados }: { dados: DadosLoja }) {
         <form className="conteudo" onSubmit={(e) => { e.preventDefault(); void enviar(); }}>
           <h1 className="titulo pagina-titulo">{comida ? 'Seu pedido' : 'Sua sacola'}</h1>
           {sacola.length === 0 && <p className="vazio">Nada por aqui ainda. Volte e escolha {comida ? 'o que vai pedir' : 'suas peças'}.</p>}
-          <ul className="linhas-sacola">
-            {sacola.map((l) => {
-              const p = produtos.find((x) => x.id === l.item_id)!;
-              const v = p.variacoes.find((x) => x.id === l.variacao_id);
-              const detalhes = detalhesDaLinha(p, l);
-              return (
-                <li key={l.chave} className="linha-sacola">
-                  {p.fotos[0] && <img src={p.fotos[0]} alt="" />}
-                  <div className="linha-sacola-texto">
-                    <strong>{p.nome}</strong>
-                    {detalhes.length > 0 && <small>{detalhes.join(', ')}</small>}
-                    {l.observacao && <small>Obs.: {l.observacao}</small>}
-                    <span>{brl(precoUnitario(p, l.variacao_id, l.opcoes) * l.quantidade)}</span>
-                  </div>
-                  <div className="linha-sacola-acoes">
-                    <Quantidade valor={l.quantidade} max={Math.min(99, v?.estoque ?? 99)}
-                      aoMudar={(n) => setSacola((s) => s.map((x) => (x.chave === l.chave ? { ...x, quantidade: n } : x)))} />
-                    <button type="button" className="link-discreto" onClick={() => setSacola((s) => s.filter((x) => x.chave !== l.chave))}>Tirar</button>
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
+          <LinhasSacola sacola={sacola} produtos={produtos} aoMudar={setSacola} />
           <button type="button" className="botao secundario" onClick={voltar}>{sacola.length ? 'Escolher mais' : 'Ver o catálogo'}</button>
 
           {sacola.length > 0 && (
@@ -451,14 +310,6 @@ export function Loja({ dados }: { dados: DadosLoja }) {
       nome: pedido.nome, telefone: pedido.tel, endereco: pedido.endereco, bairro: pedido.bairro,
       observacao: pedido.obs, trocoParaCentavos: pedido.troco,
     }, `${window.location.origin}/painel?aba=pedidos`);
-    const pix = criado.pagamento === 'pix' && negocio.pix_chave && criado.total_centavos > 0
-      ? (negocio.pix_nome && negocio.pix_cidade
-        ? pixCopiaECola({ chave: negocio.pix_chave, nome: negocio.pix_nome, cidade: negocio.pix_cidade, valorCentavos: criado.total_centavos, identificador: `PED${numeroPedido(criado.numero)}` })
-        : null)
-      : null;
-    const copiar = async (t: string) => {
-      try { await navigator.clipboard.writeText(t); setCopiado(true); setTimeout(() => setCopiado(false), 2500); } catch { /* o texto continua na tela para copiar à mão */ }
-    };
     return (
       <div className="pagina reservado">
         <div className="conteudo">
@@ -484,24 +335,9 @@ export function Loja({ dados }: { dados: DadosLoja }) {
           <a className="botao whatsapp" href={linkWhatsApp(negocio.whatsapp, texto)} target="_blank" rel="noopener">
             Enviar pedido no WhatsApp
           </a>
-          {criado.pagamento === 'pix' && negocio.pix_chave && criado.total_centavos > 0 && (
-            <section className="caixa-pix">
-              <strong>Pague com Pix: {brl(criado.total_centavos)}</strong>
-              {pix ? (
-                <>
-                  <span>Copie o código e cole no app do seu banco, em Pix copia e cola.</span>
-                  <code>{pix}</code>
-                  <button type="button" className="botao secundario" onClick={() => copiar(pix)}>{copiado ? 'Código copiado' : 'Copiar código Pix'}</button>
-                </>
-              ) : (
-                <>
-                  <span>Chave Pix:</span>
-                  <code>{negocio.pix_chave}</code>
-                  <button type="button" className="botao secundario" onClick={() => copiar(negocio.pix_chave!)}>{copiado ? 'Chave copiada' : 'Copiar chave Pix'}</button>
-                </>
-              )}
-              <span>Depois mande o comprovante na mesma conversa.</span>
-            </section>
+          {criado.pagamento === 'pix' && (
+            <CaixaPix negocio={negocio} valor={criado.total_centavos} identificador={`PED${numeroPedido(criado.numero)}`}
+              rodape="Depois mande o comprovante na mesma conversa." />
           )}
           <button type="button" className="link-claro" onClick={() => { setPedido(null); ir('catalogo'); }}>Fazer outro pedido</button>
         </div>
@@ -514,8 +350,9 @@ export function Loja({ dados }: { dados: DadosLoja }) {
     <div className="pagina">
       <Capa nome={negocio.nome} identidade={dados.identidade} endereco={negocio.endereco} tituloPadrao={textosDoNegocio(negocio.tema, false).frase} />
       <div className="conteudo">
-        <FaixaFidelidade programa={dados.programa} cartao={cartao.cartao} unidade={unidade} aoAbrir={() => ir('cartao')} />
-        {(entregaCfg.entrega || entregaCfg.retirada) && (
+        <FaixaDaMesa mesa={mesa} aoVerConta={() => ir('conta')} />
+        {!naMesa && <FaixaFidelidade programa={dados.programa} cartao={cartao.cartao} unidade={unidade} aoAbrir={() => ir('cartao')} />}
+        {!naMesa && (entregaCfg.entrega || entregaCfg.retirada) && (
           <ul className="info-entrega">
             {entregaCfg.entrega && <li>Entrega {taxaMax === 0 ? 'grátis' : taxaMin === taxaMax ? brl(taxaMax) : `de ${brl(taxaMin)} a ${brl(taxaMax)}`}</li>}
             {entregaCfg.entrega && entregaCfg.tempo && <li>{entregaCfg.tempo}</li>}

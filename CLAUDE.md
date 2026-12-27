@@ -6,7 +6,7 @@ Público: pequenos negócios de 4 segmentos: vitrine (moda), lanchonete (comida)
 Dois papéis: admin da plataforma (o dono do projeto) e dono do negócio (cliente pagante).
 
 ## Stack
-- React 19.1 + TypeScript 5.8 + Vite 7 (`@vitejs/plugin-react` 4.6). Sem router, sem framework de CSS, sem biblioteca de gráfico.
+- React 19.1 + TypeScript 5.8 + Vite 7 (`@vitejs/plugin-react` 4.6). Sem router, sem framework de CSS, sem biblioteca de gráfico. `qrcode-generator` só é baixado quando há QR code na tela.
 - `@supabase/supabase-js` 2.50: Postgres com RLS, Auth (e-mail e senha), Storage (bucket público `midia`), Edge Function `convite` (Deno).
 - Hospedagem: Cloudflare Pages (build `npm run build`, saída `dist`), deploy automático a cada push na `main`. Sem domínio próprio por enquanto.
 - Testes: `node:test` via `tsx` (lógica em `src/lib`) e Postgres local descartável (banco).
@@ -25,8 +25,8 @@ src/componentes/             peças da página pública e do painel
 src/temas/temas.css          variáveis CSS dos 4 temas (data-tema)
 src/paginas/                 Agendamento e Loja (públicas), Entrar, Convite, Plataforma (admin), Painel (dono)
 src/paginas/painel/          abas do painel: Agenda, Serviços, Equipe (agendamento); Pedidos, Produtos/Cardápio, Entrega e pagamento (pedidos);
-                             Faturamento, Ajustes, Fidelidade, Aparência, Mensagens, Meu negócio
-supabase/migrations/         0001 a 0014, aplicadas em ordem
+                             Faturamento, Ajustes, Fidelidade, Aparência, Mensagens, Meu negócio; na lanchonete, também Comandas e Pedidos na mesa
+supabase/migrations/         0001 a 0015, aplicadas em ordem
 supabase/seed.sql            segmentos e itens-modelo
 supabase/functions/convite/  cria a conta do dono a partir do convite
 supabase/functions/cadastro/ cria conta e negócio de quem se cadastra pelo site
@@ -75,6 +75,15 @@ scripts/testar-banco.sh      sobe Postgres local, aplica migrações e roda os t
 - Cadastro sozinho pelo site (0014): a montagem da landing fica em `localStorage` (`ea:montagem`) até `/cadastro`; a Edge Function `cadastro`
   cria conta e negócio (`origem = 'site'`), com itens-modelo desligados. Limites: 5 por hora por endereço de internet, 200 por dia no total,
   um negócio por e-mail e por WhatsApp, e campo isca.
+- Comandas (0015, só lanchonete): o centro é a comanda (`comandas`), uma conta aberta com número, nome ou os dois; uma aberta por número. A equipe
+  lança, ou o cliente pelo QR code; as escolhas do dono ficam em `atendimento_mesa` (sem linha = desligado, nada muda), que o visitante não lê.
+- Pedido da mesa é um `pedidos` com `entrega = 'mesa'` e `comanda_id`, sem WhatsApp nem telefone (não conta carimbo). Só é venda depois de pago
+  (`pago_em`). Pedido do QR code nasce com `aceito = false` quando o dono quer aceitar antes, e não soma na conta até lá.
+- Link do QR code: `/<slug>#mesa=<n>.<código>`; o código sai de um segredo do negócio, e o número 0 é o QR code único de quem usa só o nome.
+  O número mora no objeto (adesivo no porta-guardanapo ou plaquinha), nunca pregado na mesa. A conta no celular abre por token (`ea:comanda:<slug>`).
+- Fechar a comanda manda o total da tela: se entrou pedido nesse meio-tempo, o banco recusa em vez de cobrar errado.
+- Garçom usa o login do dono (não há acesso separado). Fora por enquanto: pagamento online, impressão na cozinha e divisão da conta.
+- Telas dentro de uma aba do painel usam `useTelas` (voltar do celular) e `definirTopo` (título no topo).
 - Fim do teste: só `teste` com `vence_em` passado sai do ar (`privado.situacao_no_ar`, espelhada em `src/lib/plano.ts`); a página mostra
   "Voltamos em breve" sem falar em pagamento. Plano `ativo` vencido continua no ar até o admin suspender;
   `ativo` sem `vence_em` é cortesia (cliente que usa de graça).

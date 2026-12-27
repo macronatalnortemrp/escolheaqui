@@ -1,5 +1,5 @@
 // Faturamento da loja e da lanchonete: quanto vendeu no período, o que mais saiu e como o cliente paga.
-// Todo pedido não cancelado conta como venda, mesmo que o dono esqueça de marcar "Entregue".
+// Todo pedido não cancelado conta como venda, mesmo que o dono esqueça de marcar "Entregue"; o da mesa, só depois de pago.
 import { useEffect, useState } from 'react';
 import { supabase } from '../../lib/supabase.ts';
 import { brl } from '../../lib/formatar.ts';
@@ -16,6 +16,8 @@ interface Resumo {
   faturado: number; faturado_anterior: number; pedidos: number; pedidos_anterior: number;
   produtos_centavos: number; taxas_centavos: number; itens: number;
   em_andamento: number; em_andamento_centavos: number; cancelados: number; cancelados_centavos: number;
+  /** A partir da 0015; ausentes no banco antigo. */
+  mesas?: number; comandas_abertas?: number; comandas_abertas_centavos?: number;
   entregas: number; retiradas: number; clientes: number; clientes_voltaram: number;
 }
 interface Dados {
@@ -30,7 +32,7 @@ interface Dados {
 
 const qtd = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um : varios}`;
 
-export function AbaFaturamentoPedidos({ negocio }: PropsTela) {
+export function AbaFaturamentoPedidos({ negocio, mesa }: PropsTela) {
   const comida = negocio.tema === 'comida';
   const hoje = hojeNoFuso(negocio.fuso);
   const [tipo, setTipo] = useState<TipoPeriodo>('mes');
@@ -113,6 +115,20 @@ export function AbaFaturamentoPedidos({ negocio }: PropsTela) {
               <strong>{r.entregas}</strong>
               <small>{qtd(r.retiradas, 'retirada', 'retiradas')}{r.taxas_centavos ? ` · ${brl(r.taxas_centavos)} em taxas` : ''}</small>
             </div>
+            {Boolean(mesa || r.mesas) && (
+              <>
+                <div className="pp-numero">
+                  <span>Pedidos na mesa</span>
+                  <strong>{r.mesas ?? 0}</strong>
+                  <small>já pagos, no período</small>
+                </div>
+                <div className="pp-numero">
+                  <span>Contas abertas agora</span>
+                  <strong>{brl(r.comandas_abertas_centavos ?? 0)}</strong>
+                  <small>{r.comandas_abertas ? `${qtd(r.comandas_abertas, 'comanda', 'comandas')} a receber` : 'nenhuma comanda aberta'}</small>
+                </div>
+              </>
+            )}
             <div className="pp-numero">
               <span>Clientes que voltaram</span>
               <strong>{r.clientes_voltaram}</strong>
@@ -171,7 +187,7 @@ export function AbaFaturamentoPedidos({ negocio }: PropsTela) {
               </div>
             </>
           )}
-          <p className="aviso-suave">Conta todo pedido que chegou pela sua página, menos os cancelados, pelo valor total com a taxa de entrega. Pedido ainda não marcado como entregue entra na conta e aparece em "Em andamento".</p>
+          <p className="aviso-suave">Conta todo pedido que chegou pela sua página, menos os cancelados, pelo valor total com a taxa de entrega. Pedido ainda não marcado como entregue entra na conta e aparece em "Em andamento".{mesa && ' Pedido na mesa só entra depois de pago, quando você fecha a comanda.'}</p>
         </>
       )}
     </>

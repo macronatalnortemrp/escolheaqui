@@ -193,3 +193,26 @@ body { margin: 0; }
 .pausada > div { display: grid; gap: 16px; max-width: 340px; }
 .pausada .titulo { font-size: calc(52px * var(--escala, 1)); }
 .pausada p { margin: 0; color: var(--suave); line-height: 1.5; }
+
+/* Pedido na mesa, pelo QR code */
+.mesa-topo { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.faixa-mesa { width: 100%; box-sizing: border-box; margin: 0; display: flex; align-items: center; gap: 14px; min-height: 64px; padding: 10px 14px; border-radius: 16px; background: var(--tinta); color: var(--fundo); font-size: 14px; line-height: 1.35; }
+.faixa-mesa.aviso { background: var(--superficie); color: var(--tinta); border: 1px solid var(--linha); flex-wrap: wrap; gap: 4px 12px; }
+.faixa-mesa button { flex: none; min-height: 44px; border: none; background: none; color: inherit; font: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; padding: 0; cursor: pointer; }
+.mesa-numero { flex: none; min-width: 52px; height: 52px; box-sizing: border-box; padding: 0 8px; border-radius: 26px; background: var(--realce); color: var(--realce-texto); display: flex; align-items: center; justify-content: center; font-family: var(--fonte-titulo); font-size: 28px; line-height: 1; }
+.mesa-texto { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.mesa-texto strong { font-size: 17px; line-height: 1.2; }
+.conta-mesa { padding-top: calc(32px + env(safe-area-inset-top)); }
+.conta-situacao { display: flex; flex-direction: column; gap: 8px; }
+.conta-situacao p { margin: 0; font-size: 16px; line-height: 1.45; color: var(--suave); }
+.conta-pedido { border: 1px solid var(--linha); border-radius: var(--raio); background: var(--superficie); padding: 14px; display: flex; flex-direction: column; gap: 8px; font-size: 15px; }
+.conta-pedido.cancelado .conta-item { opacity: .6; text-decoration: line-through; }
+.conta-pedido-topo, .conta-item { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.conta-item > span:last-child { white-space: nowrap; }
+.conta-item small { display: block; font-size: 13px; color: var(--suave); }
+.conta-chip { flex: none; font-size: 13px; font-weight: 700; padding: 3px 10px; border-radius: 10px; background: var(--realce); color: var(--realce-texto); }
+.conta-pedido.concluido .conta-chip, .conta-pedido.cancelado .conta-chip { background: var(--fundo); color: var(--suave); }
+.conta-pago { font-size: 13px; font-weight: 700; }
+.pagina:not(.reservado) .caixa-pix { background: var(--superficie); border-color: var(--linha); }
+.pagina:not(.reservado) .caixa-pix code { background: var(--fundo); }
+.pagina:not(.reservado) .caixa-pix .botao.secundario { border-color: var(--tinta); }

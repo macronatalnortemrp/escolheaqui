@@ -160,6 +160,31 @@ taxa de entrega, mesmo que o dono esqueça de marcar Entregue (esses aparecem em
 ticket médio, itens vendidos, entregas e retiradas, clientes que voltaram, cancelados, o gráfico comparando com o
 período anterior, o que mais saiu, como pagaram, bairros que mais pedem, dias e horários de pico.
 
+## Comandas e pedidos na mesa (lanchonete)
+
+Para quem atende gente na loja. Começa desligado: quem só faz entrega não vê nada diferente.
+
+**Ligar**: em **Ajustes > Pedidos na mesa**, ligue **Usar comandas** e salve. O menu ganha **Comandas**. Na mesma tela o dono escolhe:
+- se o cliente também pede pelo **QR code** ou só a equipe lança;
+- o que identifica a comanda: **Mesa**, **Objeto** (o número fica no porta-guardanapo ou na plaquinha) ou **Só o nome**;
+- se o pedido do QR code espera ele aceitar ou entra direto;
+- se o cliente paga **no final** ou **na hora do pedido**.
+
+**Lançar**: em **Comandas**, toque em **Nova comanda**, escolha o número (ou digite só o nome) e os itens. Mesa já aberta soma na mesma conta.
+
+**Corrigir**: abra a comanda para lançar mais, tirar item, mudar de mesa ou de nome, juntar com outra ou cancelar.
+
+**Fechar a conta**: escolha Pix, Cartão ou Dinheiro. No Pix, a tela mostra um QR code com o valor, se a chave, o nome e a cidade estiverem
+em **Entrega e pagamento**. A venda entra no faturamento nessa hora. Fechou por engano? **Reabrir** fica em **Fechadas hoje**.
+
+**Fila**: em **Pedidos**, os da mesa aparecem junto com os de entrega, por ordem de chegada, com o tempo de espera. O pedido do QR code aparece
+como **Falta aceitar**. **Avisar com som** toca quando chega pedido novo, com a tela Pedidos aberta.
+
+**QR codes**: em **Ajustes > Pedidos na mesa > Imprimir os QR codes**, escolha adesivo (8 x 6 cm) ou plaquinha (9 x 13 cm). Imprima em A4, no
+tamanho 100%. Nada precisa ser pregado na mesa. Se o link da página mudar, imprima de novo.
+
+O garçom usa o mesmo login do dono, então também vê o faturamento. Pedido na mesa não conta carimbo no cartão fidelidade.
+
 ## Cartão fidelidade (os 4 segmentos)
 
 Em **Ajustes > Fidelidade**, o dono liga o programa e escolhe quantas visitas, pedidos ou compras valem um prêmio, o prêmio
